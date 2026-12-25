@@ -12,7 +12,7 @@ Docs: https://vuejsx.dev · Playground: https://repl.vuejsx.dev
 
 ```bash
 pnpm add vue-jsx
-pnpm add vue@3.6.0-rc.20   # only for Vapor
+pnpm add vue@3.6.0-rc.21   # only for Vapor
 ```
 
 ```ts
