@@ -605,9 +605,9 @@ fn match_selector_pattern<'a>(
     .visit(expression);
 
     if !has_extra_id {
-      let content = selector.span().source_text(context.source_text);
+      let content = selector.source_text(context.source_text);
       return Some(Expression::new_identifier(
-        SPAN,
+        selector,
         Str::from_str_in(content, context.ast),
         context.ast,
       ));

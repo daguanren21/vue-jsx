@@ -1529,3 +1529,43 @@ fn keeps_one_render_effect_around_a_lifted_binding() {
     "{code}"
   );
 }
+
+// upstream: `maps a v-for selector to its template position`
+#[test]
+fn maps_a_selector_getter_to_its_template_position() {
+  let source = "<ul>\n  <li\n    v-for={item in list}\n    key={item.id}\n    class={item.id === state.selected ? 'active' : ''}\n  >x</li>\n</ul>";
+  let result = transform(
+    source,
+    Some(TransformOptions {
+      vapor: true,
+      source_map: true,
+      ..Default::default()
+    }),
+  );
+  let code = result.code;
+  let dst_line = code
+    .lines()
+    .position(|line| line.contains("_createSelector("))
+    .unwrap_or_else(|| panic!("{code}")) as u32;
+  let line = code.lines().nth(dst_line as usize).unwrap();
+  assert!(
+    line.contains("_createSelector(() => state.selected)"),
+    "{code}"
+  );
+  let dst_col = line.find("state.selected").unwrap() as u32;
+
+  let src_offset = source.find("state.selected").unwrap();
+  let src_line = source[..src_offset].matches('\n').count() as u32;
+  let src_col = (src_offset - source[..src_offset].rfind('\n').map(|i| i + 1).unwrap_or(0)) as u32;
+
+  let map = result.map.expect("source map");
+  let token = map
+    .get_tokens()
+    .find(|token| token.get_dst_line() == dst_line && token.get_dst_col() == dst_col)
+    .unwrap_or_else(|| panic!("no mapping for the selector getter\n{code}"));
+  assert_eq!(
+    (token.get_src_line(), token.get_src_col()),
+    (src_line, src_col),
+    "{code}"
+  );
+}
