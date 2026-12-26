@@ -15,7 +15,6 @@ use crate::generate::CodegenContext;
 use crate::generate::event::gen_event_handler;
 use crate::generate::expression::gen_expression;
 use crate::ir::component::{IRProp, IRProps};
-use crate::ir::index::SelectSync;
 use crate::ir::index::SetDynamicPropsIRNode;
 use crate::ir::index::SetPropIRNode;
 use crate::ir::index::SyncSelectValueIRNode;
@@ -99,7 +98,6 @@ pub fn gen_set_prop<'a>(oper: SetPropIRNode<'a>, context: &'a CodegenContext<'a>
     tag,
     is_svg,
     class_toggle,
-    select_sync,
     ..
   } = oper;
 
@@ -120,7 +118,7 @@ pub fn gen_set_prop<'a>(oper: SetPropIRNode<'a>, context: &'a CodegenContext<'a>
     arguments.push(gen_expression(key, context, None, false).into());
   }
   arguments.push(gen_prop_value(values, context).into());
-  if select_sync == Some(SelectSync::Local) || resolved_helper.is_svg {
+  if resolved_helper.is_svg {
     arguments.push(Expression::new_boolean_literal(SPAN, true, ast).into());
   }
 
@@ -130,14 +128,7 @@ pub fn gen_set_prop<'a>(oper: SetPropIRNode<'a>, context: &'a CodegenContext<'a>
       SPAN,
       Expression::new_identifier(
         SPAN,
-        Str::from_str_in(
-          context.options.helper(if select_sync.is_some() {
-            "_setSelectValue"
-          } else {
-            resolved_helper.name
-          }),
-          ast,
-        ),
+        Str::from_str_in(context.options.helper(resolved_helper.name), ast),
         ast,
       ),
       None,
@@ -163,21 +154,6 @@ pub fn gen_sync_select_value<'a>(
     )
     .into(),
   );
-  if !oper.names.is_empty() {
-    arguments.push(
-      Expression::new_array_expression(
-        SPAN,
-        ArenaVec::from_iter_in(
-          oper.names.iter().map(|name| {
-            Expression::new_string_literal(SPAN, Str::from_str_in(name, ast), None, ast).into()
-          }),
-          ast,
-        ),
-        ast,
-      )
-      .into(),
-    );
-  }
   Statement::new_expression_statement(
     SPAN,
     Expression::new_call_expression(

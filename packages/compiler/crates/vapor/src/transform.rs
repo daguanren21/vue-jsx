@@ -195,11 +195,6 @@ pub struct TransformContext<'a> {
   // aside) or of a slot template, or a v-if branch of either. Replaced when a
   // parent's children transform starts, like `grandparent_node_span`
   pub is_slot_root: RefCell<bool>,
-  // whether the node sits in a single-root chain of template wrappers inside
-  // a Transition (a slot outlet fallback or `<template v-if>` chain): a
-  // select there receives fallthrough attrs from the Transition, so it owns
-  // its selection sync. Replaced when a parent's children transform starts.
-  pub is_transition_template_chain: RefCell<bool>,
 
   pub parent_directives: RefCell<Directives<'a>>,
 }
@@ -240,7 +235,6 @@ impl<'a> TransformContext<'a> {
       parent_dynamic: RefCell::new(IRDynamicInfo::new()),
       grandparent_node_span: RefCell::new(SPAN),
       is_slot_root: RefCell::new(false),
-      is_transition_template_chain: RefCell::new(false),
       ir: Rc::new(RefCell::new(RootIRNode::default())),
       block: RefCell::new(BlockIRNode::new()),
       parent_directives: RefCell::new(Directives::default()),
@@ -357,7 +351,6 @@ impl<'a> TransformContext<'a> {
       operations: vec![operation],
       order,
       once: false,
-      no_lift: false,
     });
   }
 
@@ -380,7 +373,6 @@ impl<'a> TransformContext<'a> {
       operations: vec![operation],
       order,
       once,
-      no_lift: false,
     });
   }
 
@@ -530,11 +522,6 @@ impl<'a> TransformContext<'a> {
     } else {
       *self.is_slot_root.borrow()
     };
-    let is_transition_template_chain = if is_v_for {
-      self.is_transition_template_chain.replace(false)
-    } else {
-      *self.is_transition_template_chain.borrow()
-    };
 
     *context_block = ir;
     if is_v_for {
@@ -551,7 +538,6 @@ impl<'a> TransformContext<'a> {
       *self.template_root.borrow_mut() = template_root;
       *self.children_template.borrow_mut() = children_template;
       *self.is_slot_root.borrow_mut() = is_slot_root;
-      *self.is_transition_template_chain.borrow_mut() = is_transition_template_chain;
       if is_v_for {
         *self.in_v_for.borrow_mut() -= 1;
       }

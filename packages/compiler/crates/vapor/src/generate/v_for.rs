@@ -53,32 +53,7 @@ pub fn gen_for<'a>(
   let key_span = key.as_ref().map(|key| key.span()).unwrap_or(SPAN);
   let index_span = index.as_ref().map(|index| index.span()).unwrap_or(SPAN);
 
-  let notify_select = render.select;
   let source = gen_expression(source, context, None, false);
-  let source = if let Some(select) = notify_select {
-    let notify_call = Expression::new_call_expression(
-      SPAN,
-      Expression::new_identifier(
-        SPAN,
-        Str::from_str_in(context.options.helper("_queueSelectUpdate"), ast),
-        ast,
-      ),
-      None,
-      ArenaVec::from_value_in(
-        Expression::new_identifier(SPAN, Str::from_str_in(&format!("_n{select}"), ast), ast).into(),
-        ast,
-      ),
-      false,
-      ast,
-    );
-    Expression::new_sequence_expression(
-      SPAN,
-      ArenaVec::from_array_in([notify_call, source], ast),
-      ast,
-    )
-  } else {
-    source
-  };
   let source_expr = gen_getter(source, ast);
 
   let (depth, exit_scope) = context.enter_scope();
@@ -261,32 +236,6 @@ pub fn gen_for<'a>(
                   for oper in effect.operations {
                     let _context_block = context_block as *mut BlockIRNode;
                     gen_operation(&mut body, oper, context, unsafe { &mut *_context_block });
-                  }
-                  if let Some(select) = notify_select {
-                    body.push(Statement::new_expression_statement(
-                      SPAN,
-                      Expression::new_call_expression(
-                        SPAN,
-                        Expression::new_identifier(
-                          SPAN,
-                          Str::from_str_in(context.options.helper("_queueSelectUpdate"), ast),
-                          ast,
-                        ),
-                        None,
-                        ArenaVec::from_value_in(
-                          Expression::new_identifier(
-                            SPAN,
-                            Str::from_str_in(&format!("_n{select}"), ast),
-                            ast,
-                          )
-                          .into(),
-                          ast,
-                        ),
-                        false,
-                        ast,
-                      ),
-                      ast,
-                    ));
                   }
                   statements.push(Statement::new_expression_statement(
                     SPAN,
@@ -515,6 +464,8 @@ fn get_single_returned_child<'a>(block: &'a BlockIRNode) -> Option<&'a IRDynamic
     .find(|&child| child.id.is_some_and(|i| i == id))
 }
 
+// Lifted bindings run after a row's ordered effects, which would set the
+// option values after the select value that depends on them.
 fn is_select_value_effect(effect: &IREffect<'_>) -> bool {
   effect.once
     && effect.operations.iter().any(|oper| match oper {
@@ -544,7 +495,6 @@ fn match_patterns<'a>(
       key_only_binding_patterns,
     );
   };
-  // Lifting past a one-time select value can also reorder sibling bindings.
   if is_constant_node(key_prop) || render.effect.iter().any(is_select_value_effect) {
     return (
       effect_patterns,
@@ -571,7 +521,6 @@ fn match_patterns<'a>(
   let key_content = key_prop.span().source_text(context.source_text);
   for (index, effect) in render.effect.iter_mut().enumerate() {
     if effect.once
-      || effect.no_lift
       || effect.operations.iter().any(|operation| {
         if is_v_model_listener(operation, &model_elements) {
           return true;

@@ -295,35 +295,11 @@ fn gen_reactive_effects<'a>(
 ) -> Option<Statement<'a>> {
   let ast = context.ast;
   let mut statements = ArenaVec::new_in(ast);
-  let has_effects = !effects.is_empty();
 
   for effect in effects {
     gen_operations(&mut statements, effect.operations, None, context, unsafe {
       &mut *context_block
     });
-  }
-
-  if has_effects && let Some(select) = unsafe { &*context_block }.select {
-    statements.push(Statement::new_expression_statement(
-      SPAN,
-      Expression::new_call_expression(
-        SPAN,
-        Expression::new_identifier(
-          SPAN,
-          Str::from_str_in(context.options.helper("_queueSelectUpdate"), ast),
-          ast,
-        ),
-        None,
-        ArenaVec::from_value_in(
-          Expression::new_identifier(SPAN, Str::from_str_in(&format!("_n{select}"), ast), ast)
-            .into(),
-          ast,
-        ),
-        false,
-        ast,
-      ),
-      ast,
-    ));
   }
 
   if statements.is_empty() {

@@ -2151,8 +2151,9 @@ fn a_select_value_binding_is_applied_after_its_children() {
   )
   .code;
   let create_if = code.find("_createIf(").expect("{code}");
-  let value = code.rfind("_setSelectValue(").expect("{code}");
+  let value = code.rfind("_setValue(").expect("{code}");
   assert!(value > create_if, "{code}");
+  assert!(code.contains("_syncSelectValue("), "{code}");
 }
 
 #[test]
@@ -2169,7 +2170,7 @@ fn a_select_constant_value_is_applied_after_its_children() {
   let value = code.rfind("_setValue(").expect("{code}");
   assert!(value > create_if, "{code}");
   assert!(!code.contains("_setSelectValue"), "{code}");
-  assert!(code.contains("_syncSelectValue("), "{code}");
+  assert!(!code.contains("_syncSelectValue"), "{code}");
 }
 
 // A select's spread props are applied in their sorted position while the
