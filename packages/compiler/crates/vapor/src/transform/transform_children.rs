@@ -326,8 +326,7 @@ fn process_dynamic_children<'a>(
         // anchored insert: own `<!>` placeholder in the parent template,
         // located at runtime and passed as the insertion anchor
         context.children_template.borrow_mut()[index] = Cow::Borrowed("<!>");
-        child.flags =
-          (child.flags - DynamicFlag::NonTemplate as i32) | DynamicFlag::Referenced as i32;
+        child.flags -= DynamicFlag::NonTemplate as i32;
         child.anchor = Some(context.increase_id());
         anchor = child.anchor;
       }
@@ -337,7 +336,7 @@ fn process_dynamic_children<'a>(
         // template node due to invalid nesting - generate actual insertion,
         // appended when no anchor was assigned
         child.operation = Some(Box::new(OperationNode::InsertNode(InsertNodeIRNode {
-          elements: vec![id],
+          element: id,
           parent: context.reference(&mut context_block.dynamic),
           anchor,
         })));

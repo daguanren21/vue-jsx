@@ -38,9 +38,7 @@ use crate::transform::transform_key::transform_key;
 use crate::{
   ir::{
     component::IRProp,
-    index::{
-      BlockIRNode, DynamicFlag, IRDynamicInfo, IREffect, IfIRNode, OperationNode, RootIRNode,
-    },
+    index::{BlockIRNode, IRDynamicInfo, IREffect, IfIRNode, OperationNode, RootIRNode},
   },
   transform::{
     transform_children::transform_children, transform_element::transform_element,
@@ -275,7 +273,6 @@ impl<'a> TransformContext<'a> {
     if let Some(id) = dynamic.id {
       return id;
     }
-    dynamic.flags |= DynamicFlag::Referenced as i32;
     let id = self.increase_id();
     dynamic.id = Some(id);
     id

@@ -222,12 +222,11 @@ pub struct SetTemplateRefIRNode<'a> {
   pub element: i32,
   pub value: Expression<'a>,
   pub ref_for: bool,
-  pub effect: bool,
 }
 
 #[derive(Debug)]
 pub struct InsertNodeIRNode {
-  pub elements: Vec<i32>,
+  pub element: i32,
   pub parent: i32,
   pub anchor: Option<i32>,
 }
@@ -359,16 +358,11 @@ impl<'a> OperationNode<'a> {
 
 pub enum DynamicFlag {
   None = 0,
-  // This node is referenced and needs to be saved as a variable.
-  Referenced = 1 << 0,
   // This node is not generated from template, but is generated dynamically.
-  NonTemplate = 1 << 1,
-  // const REFERENCED_AND_NON_TEMPLATE = 3;
+  NonTemplate = 1 << 0,
   // This node needs to be inserted back into the template.
-  Insert = 1 << 2,
-  // REFERENCED_AND_INSERT = 5,
-  // NONE_TEMPLAET_AND_INSERT = 6,
-  // REFERENCED_AND_NON_TEMPLATE_AND_INSERT = 7,
+  Insert = 1 << 1,
+  // NON_TEMPLATE_AND_INSERT = 3,
 }
 
 /// How the parent reaches a child codegen holds on to. Decided once the
@@ -418,7 +412,7 @@ pub struct IRDynamicInfo<'a> {
 impl<'a> IRDynamicInfo<'a> {
   pub fn new() -> Self {
     IRDynamicInfo {
-      flags: DynamicFlag::Referenced as i32,
+      flags: DynamicFlag::None as i32,
       children: Vec::new(),
       template: None,
       is_text: false,
