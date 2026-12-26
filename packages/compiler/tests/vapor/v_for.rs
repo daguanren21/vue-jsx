@@ -594,7 +594,7 @@ fn on_component() {
   	const _n0 = _createFor(() => list, (_for_item0) => {
   		const _n2 = _createComponent(Comp, null, { $: _createDynamicSlots([() => _normalizeVaporSlots(_for_item0.value)]) });
   		return _n2;
-  	}, void 0, 2);
+  	}, void 0, 130);
   	return _n0;
   })();
   "#);
@@ -669,7 +669,7 @@ fn on_template_with_single_component_child() {
   	const _n0 = _createFor(() => list, (_for_item0) => {
   		const _n2 = _createComponent(Comp, null, { $: _createDynamicSlots([() => _normalizeVaporSlots(_for_item0.value)]) });
   		return _n2;
-  	}, void 0, 2);
+  	}, void 0, 130);
   	return _n0;
   })();
   "#);
@@ -1568,4 +1568,56 @@ fn maps_a_selector_getter_to_its_template_position() {
     (src_line, src_col),
     "{code}"
   );
+}
+
+// upstream: `marks SHARED_SCOPE on single component rows including slots and assets`
+#[test]
+fn marks_shared_scope_on_single_component_rows() {
+  fn compile(source: &str) -> String {
+    transform(
+      source,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code
+  }
+  fn for_flags(code: &str) -> i32 {
+    let line = code
+      .lines()
+      .find(|line| line.trim_start().starts_with("}, ") && line.ends_with(");"))
+      .unwrap_or_else(|| panic!("{code}"));
+    line[line.find(", ").unwrap() + 2..line.len() - 2]
+      .rsplit(", ")
+      .next()
+      .unwrap()
+      .trim()
+      .parse()
+      .unwrap_or(0)
+  }
+  for source in [
+    r#"<Child v-for={row in rows} key={row.id} value={row.value} />"#,
+    r#"<Child v-for={row in rows} key={row.id}><span>{row.value}</span></Child>"#,
+    r#"<Unknown v-for={row in rows} key={row.id} />"#,
+  ] {
+    let code = compile(source);
+    assert!(
+      for_flags(&code) & VaporVForFlags::SharedScope as i32 != 0,
+      "{source}\n{code}"
+    );
+  }
+  for source in [
+    r#"<Child v-for={row in rows} ref="children" />"#,
+    r#"<Child v-for={row in rows} v-show={row.visible} />"#,
+    r#"<Child v-for={row in rows} v-custom={row} />"#,
+    r#"<template v-for={row in rows}><Child /><Child /></template>"#,
+    r#"<Teleport v-for={row in rows} to="body" />"#,
+  ] {
+    let code = compile(source);
+    assert!(
+      for_flags(&code) & VaporVForFlags::SharedScope as i32 == 0,
+      "{source}\n{code}"
+    );
+  }
 }

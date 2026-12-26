@@ -178,6 +178,12 @@ pub enum VaporVForFlags {
    * The server wraps each template v-for row in a fragment range.
    */
   WrappedRows = 1 << 6,
+  /**
+   * v-for item block is a single component with no extra row operations or
+   * effects, so the component can reuse the ForBlock as its EffectScope and
+   * let the list handle teardown directly.
+   */
+  SharedScope = 1 << 7,
 }
 
 /**

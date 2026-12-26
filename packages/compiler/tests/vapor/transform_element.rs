@@ -213,7 +213,7 @@ fn component_v_for_should_not_mark_as_single_root() {
   	const _n0 = _createFor(() => items, (_for_item0) => {
   		const _n2 = _createComponent(Comp);
   		return _n2;
-  	}, (item) => item, 2);
+  	}, (item) => item, 130);
   	return _n0;
   })();
   "#);
@@ -1573,7 +1573,7 @@ fn component_in_svg_with_v_for_get_namespace() {
   	const _n0 = _createFor(() => list, (_for_item0) => {
   		const _n2 = _createComponent(G, null, null, null, null, 1);
   		return _n2;
-  	}, void 0, 3);
+  	}, void 0, 131);
   	return _n3;
   })();
   "#)

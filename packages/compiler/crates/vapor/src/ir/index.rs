@@ -118,6 +118,7 @@ pub struct ForIRNode<'a> {
   pub once: bool,
   pub slot_root: bool,
   pub component: bool,
+  pub shared_scope: bool,
   pub only_child: bool,
   pub wrapped_rows: bool,
   pub parent: Option<i32>,

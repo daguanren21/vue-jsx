@@ -517,7 +517,7 @@ fn component_with_dynamic_arguments_with_v_for() {
   			["onUpdate:" + _for_item0.value.arg]: (_value) => foo = _value
   		})] });
   		return _n2;
-  	}, void 0, 2);
+  	}, void 0, 130);
   	return _n0;
   })();
   "#);

@@ -6,7 +6,10 @@ use oxc_span::SPAN;
 
 use crate::{
   ir::index::{BlockIRNode, DynamicFlag, ForIRNode, IRFor, OperationNode},
-  transform::{TransformContext, transform_element::is_transition_tag},
+  transform::{
+    TransformContext,
+    transform_element::{is_keep_alive_tag, is_transition_host, is_transition_tag},
+  },
 };
 use common::{
   ast::RootNode,
@@ -127,6 +130,14 @@ pub unsafe fn transform_v_for<'a>(
   Some(Box::new(move || {
     let block = exit_block();
 
+    // Refs, directives and other row effects need their own teardown after
+    // the component has been removed.
+    let shared_scope = is_component
+      && block.operation.is_empty()
+      && block.effect.is_empty()
+      && block.dynamic.children.len() == 1
+      && can_share_for_scope(block.dynamic.children[0].operation.as_deref());
+
     context_block.dynamic.operation = Some(Box::new(OperationNode::For(ForIRNode {
       id,
       value,
@@ -137,6 +148,7 @@ pub unsafe fn transform_v_for<'a>(
       once: *context.in_v_once.borrow() || is_constant_node(&source),
       source,
       component: is_component,
+      shared_scope,
       only_child,
       wrapped_rows,
       parent: None,
@@ -147,6 +159,22 @@ pub unsafe fn transform_v_for<'a>(
       slot_root: false,
     })));
   }))
+}
+
+fn can_share_for_scope(operation: Option<&OperationNode>) -> bool {
+  let Some(OperationNode::CreateComponent(child)) = operation else {
+    return false;
+  };
+  child.create_component
+    && child.root == 0
+    && !child.use_create_element
+    && !is_built_in_component(child.tag)
+}
+
+fn is_built_in_component(tag: &str) -> bool {
+  is_transition_host(tag)
+    || is_keep_alive_tag(tag)
+    || matches!(tag, "Teleport" | "VaporTeleport" | "Suspense" | "suspense")
 }
 
 fn has_row_fragment_directive(node: &JSXElement) -> bool {

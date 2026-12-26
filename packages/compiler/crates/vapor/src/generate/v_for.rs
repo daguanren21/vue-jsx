@@ -48,6 +48,7 @@ pub fn gen_for<'a>(
     mut render,
     once,
     component,
+    shared_scope,
     only_child,
     slot_root,
     wrapped_rows,
@@ -352,6 +353,9 @@ pub fn gen_for<'a>(
   }
   if wrapped_rows {
     flags |= VaporVForFlags::WrappedRows as i32;
+  }
+  if shared_scope {
+    flags |= VaporVForFlags::SharedScope as i32;
   }
 
   let gen_callback = if let Some(key_prop) = key_prop {
