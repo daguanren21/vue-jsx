@@ -91,13 +91,13 @@ fn default_slot_outlet_with_props() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createSlot as _createSlot, createSlotProps as _createSlotProps } from "vue";
+  import { createSlot as _createSlot } from "vue";
   (() => {
-  	const _n0 = _createSlot("default", _createSlotProps({
+  	const _n0 = _createSlot("default", {
   		foo: "bar",
   		baz: () => qux,
   		"foo-bar": () => foo - bar
-  	}));
+  	});
   	return _n0;
   })();
   "#);
@@ -114,12 +114,12 @@ fn statically_named_slot_outlet_with_props() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createSlot as _createSlot, createSlotProps as _createSlotProps } from "vue";
+  import { createSlot as _createSlot } from "vue";
   (() => {
-  	const _n0 = _createSlot("foo", _createSlotProps({
+  	const _n0 = _createSlot("foo", {
   		foo: "bar",
   		baz: () => qux
-  	}));
+  	});
   	return _n0;
   })();
   "#);
@@ -136,12 +136,12 @@ fn dynamically_named_slot_outlet_with_props() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createSlot as _createSlot, createSlotProps as _createSlotProps } from "vue";
+  import { createSlot as _createSlot } from "vue";
   (() => {
-  	const _n0 = _createSlot(() => foo, _createSlotProps({
+  	const _n0 = _createSlot(() => foo, {
   		foo: "bar",
   		baz: () => qux
-  	}));
+  	});
   	return _n0;
   })();
   "#);
@@ -198,10 +198,10 @@ fn default_slot_outlet_with_props_and_fallback() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createSlot as _createSlot, createSlotProps as _createSlotProps, template as _template } from "vue";
+  import { createSlot as _createSlot, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   (() => {
-  	const _n0 = _createSlot("default", _createSlotProps({ foo: () => bar }), _t0);
+  	const _n0 = _createSlot("default", { foo: () => bar }, _t0);
   	return _n0;
   })();
   "#);
@@ -218,10 +218,10 @@ fn named_slot_outlet_with_props_and_fallback() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createSlot as _createSlot, createSlotProps as _createSlotProps, template as _template } from "vue";
+  import { createSlot as _createSlot, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   (() => {
-  	const _n0 = _createSlot("foo", _createSlotProps({ foo: () => bar }), _t0);
+  	const _n0 = _createSlot("foo", { foo: () => bar }, _t0);
   	return _n0;
   })();
   "#);
@@ -335,13 +335,13 @@ fn slot_outlet_key_is_also_a_slot_prop() {
 
   // same as vdom: the outlet keeps its key as a prop and is keyed as well
   assert_snapshot!(code, @r#"
-  import { createKeyedFragment as _createKeyedFragment, createSlot as _createSlot, createSlotProps as _createSlotProps } from "vue";
+  import { createKeyedFragment as _createKeyedFragment, createSlot as _createSlot } from "vue";
   (() => {
   	const _n0 = _createKeyedFragment(() => id, () => {
-  		const _n2 = _createSlot("default", _createSlotProps({
+  		const _n2 = _createSlot("default", {
   			key: () => id,
   			x: 1
-  		}));
+  		});
   		return _n2;
   	});
   	return _n0;
@@ -361,12 +361,12 @@ fn static_slot_outlet_key_is_also_a_slot_prop() {
   .code;
 
   assert_snapshot!(code, @r#"
-  import { createSlot as _createSlot, createSlotProps as _createSlotProps } from "vue";
+  import { createSlot as _createSlot } from "vue";
   (() => {
-  	const _n0 = _createSlot("default", _createSlotProps({
+  	const _n0 = _createSlot("default", {
   		key: "s",
   		x: 1
-  	}));
+  	});
   	return _n0;
   })();
   "#);
@@ -386,10 +386,10 @@ fn v_for_slot_outlet_key_is_also_a_slot_prop() {
   // the loop keys the rows itself, so the outlet gets no keyed fragment
   assert!(!code.contains("_createKeyedFragment"));
   assert_snapshot!(code, @r#"
-  import { createFor as _createFor, createSlot as _createSlot, createSlotProps as _createSlotProps } from "vue";
+  import { createFor as _createFor, createSlot as _createSlot } from "vue";
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0) => {
-  		const _n2 = _createSlot("default", _createSlotProps({ key: () => _for_item0.value }));
+  		const _n2 = _createSlot("default", { key: () => _for_item0.value });
   		return _n2;
   	}, (i) => i, 16);
   	return _n0;
@@ -502,10 +502,7 @@ fn preserves_the_normalization_boundary_of_a_spread() {
       }),
     )
     .code;
-    assert!(
-      code.contains(&format!("_createDynamicSlotProps(() => {expected}")),
-      "{src}\n{code}"
-    );
+    assert!(code.contains(expected), "{src}\n{code}");
   }
 }
 
@@ -535,10 +532,7 @@ fn slot_v_on_object_is_a_props_group() {
   )
   .code;
 
-  assert!(
-    code.contains("_createDynamicSlotProps(() => _toHandlers(obj))"),
-    "{code}"
-  );
+  assert!(code.contains("{ $: [() => _toHandlers(obj)] }"), "{code}");
 }
 
 #[test]

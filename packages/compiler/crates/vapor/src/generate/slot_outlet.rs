@@ -2,8 +2,8 @@ use common::expression::gen_getter;
 use napi::bindgen_prelude::Either3;
 use oxc_allocator::ArenaVec;
 use oxc_ast::ast::{
-  Argument, BindingPattern, Expression, Statement, Str, VariableDeclaration,
-  VariableDeclarationKind, VariableDeclarator,
+  Argument, BindingPattern, Expression, ObjectPropertyKind, PropertyKey, Statement, Str,
+  VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
 };
 
 use oxc_span::SPAN;
@@ -132,7 +132,6 @@ fn gen_slot_props<'a>(
   if props.is_empty() {
     return None;
   }
-  let ast = context.ast;
   // one group of static keys keeps the plain object shape; every other grouping
   // has to survive as its own merge argument
   if props.len() == 1
@@ -141,22 +140,10 @@ fn gen_slot_props<'a>(
       .iter()
       .all(|prop| matches!(&prop.key, Expression::StringLiteral(_)))
   {
-    return gen_raw_props(props, context).map(|raw_props| {
-      Expression::new_call_expression(
-        SPAN,
-        Expression::new_identifier(
-          SPAN,
-          Str::from_str_in(context.options.helper("_createSlotProps"), ast),
-          ast,
-        ),
-        None,
-        ArenaVec::from_value_in(raw_props.into(), ast),
-        false,
-        ast,
-      )
-    });
+    return gen_raw_props(props, context);
   }
 
+  let ast = context.ast;
   let call = |name: &'a str, args: Vec<Argument<'a>>| {
     Expression::new_call_expression(
       SPAN,
@@ -200,8 +187,17 @@ fn gen_slot_props<'a>(
     )
   };
 
-  Some(call(
-    "_createDynamicSlotProps",
-    vec![gen_getter(value, ast).into()],
-  ))
+  let mut properties = ArenaVec::new_in(ast);
+  properties.push(ObjectPropertyKind::new_object_property(
+    SPAN,
+    PropertyKey::new_static_identifier(SPAN, Str::new_const("$"), ast),
+    Expression::new_array_expression(
+      SPAN,
+      ArenaVec::from_value_in(gen_getter(value, ast).into(), ast),
+      ast,
+    ),
+    false,
+    ast,
+  ));
+  Some(Expression::new_object_expression(SPAN, properties, ast))
 }
