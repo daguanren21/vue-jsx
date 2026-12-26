@@ -497,6 +497,9 @@ fn does_not_flush_later_v_for_effects_before_child_component() {
   		const _n6 = _next(_n2);
   		const _n4 = _next(_n6);
   		const _x2 = _child(_n2, true);
+  		_selector0(_for_item0.value.id, () => {
+  			_setText(_x2, _toDisplayString(selected === _for_item0.value.id ? "danger" : ""));
+  		});
   		_setInsertionState(_n7, _n6);
   		const _n3 = _createComponent(Child);
   		const _x4 = _child(_n4, true);
@@ -507,9 +510,6 @@ fn does_not_flush_later_v_for_effects_before_child_component() {
   		_setInsertionState(_n7, 3);
   		const _n5 = _createComponent(Child);
   		_renderEffect(() => _setTemplateRef(_n5, foo, true));
-  		_selector0(_for_item0.value.id, () => {
-  			_setText(_x2, _toDisplayString(selected === _for_item0.value.id ? "danger" : ""));
-  		});
   		return _n7;
   	}, (row) => row.id, 8);
   	_n0.onReset(_selector0.reset);

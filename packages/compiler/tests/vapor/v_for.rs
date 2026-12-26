@@ -1444,3 +1444,88 @@ fn keeps_the_order_of_a_row_that_holds_a_select_value() {
   let value = code.find(r#"_setValue(_n3, "x")"#).expect("{code}");
   assert!(option < value, "{code}");
 }
+
+// upstream: `keeps a key-only binding ahead of a function ref on the same row`
+#[test]
+fn keeps_a_key_only_binding_ahead_of_a_function_ref_on_the_same_row() {
+  let code = transform(
+    r#"<div v-for={row in rows} key={row.id}><input id={row.id} ref={el => register(el)} /></div>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(
+    code.contains(r#"_setProp(_n2, "id", _for_item0.value.id)"#),
+    "{code}"
+  );
+  assert!(
+    code.find(r#"_setProp(_n2, "id""#).expect("{code}")
+      < code.find("_setTemplateRef(").expect("{code}"),
+    "{code}"
+  );
+
+  let after_reactive = transform(
+    r#"<div v-for={row in rows} key={row.id}><span>{row.name}</span><input id={row.id} ref={el => register(el)} /></div>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(
+    after_reactive.find("_setNodes(").expect("{code}")
+      < after_reactive
+        .find(r#"_setProp(_n3, "id""#)
+        .expect("{code}"),
+    "{code}"
+  );
+  assert!(
+    after_reactive
+      .find(r#"_setProp(_n3, "id""#)
+      .expect("{code}")
+      < after_reactive.find("_setTemplateRef(").expect("{code}"),
+    "{code}"
+  );
+}
+
+// upstream: `keeps a selector binding ahead of the row bindings after it`
+#[test]
+fn keeps_a_selector_binding_ahead_of_the_row_bindings_after_it() {
+  let code = transform(
+    r#"<div v-for={row in rows} key={row.id}><select multiple={row.id === active}><option selected={checked}>a</option></select></div>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(
+    code.contains("_selector0(_for_item0.value.id, () => {"),
+    "{code}"
+  );
+  assert!(
+    code.find("_selector0(_for_item0").expect("{code}")
+      < code.find(r#"_setProp(_n2, "selected""#).expect("{code}"),
+    "{code}"
+  );
+}
+
+// upstream: `keeps one render effect around a lifted binding`
+#[test]
+fn keeps_one_render_effect_around_a_lifted_binding() {
+  let code = transform(
+    r#"<li v-for={row in rows} key={row.id} class={{ done: row.done }}><input id={'row-' + row.id} checked={row.done} /><label for={'row-' + row.id}>{row.text}</label></li>"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert_eq!(code.matches("_renderEffect(").count(), 1, "{code}");
+  assert!(
+    code.contains(r#"_setProp(_n2, "id", "row-" + _for_item0.value.id)"#),
+    "{code}"
+  );
+}

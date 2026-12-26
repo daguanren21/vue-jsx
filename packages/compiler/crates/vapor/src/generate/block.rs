@@ -16,7 +16,9 @@ use crate::generate::CodegenContext;
 use crate::generate::directive::gen_custom_directives;
 use crate::generate::operation::gen_operations;
 use crate::generate::template::gen_self;
-use crate::ir::index::{BlockIRNode, ForIRNode, IRDynamicInfo, IREffect, IfIRNode, OperationNode};
+use crate::ir::index::{
+  BlockIRNode, EffectLift, ForIRNode, IRDynamicInfo, IREffect, IfIRNode, OperationNode,
+};
 use common::patch_flag::VaporSlotFlags;
 use indexmap::IndexMap;
 
@@ -113,8 +115,14 @@ pub fn gen_block<'a>(
   )
 }
 
-type GenEffectsExtraFrag<'a> =
-  Option<Box<dyn FnOnce(&mut oxc_allocator::Vec<'a, Statement<'a>>, &'a mut BlockIRNode<'a>) + 'a>>;
+pub type GenLifted<'a> = Rc<
+  RefCell<
+    Box<
+      dyn FnMut(IREffect<'a>, &'a mut BlockIRNode<'a>) -> oxc_allocator::Vec<'a, Statement<'a>>
+        + 'a,
+    >,
+  >,
+>;
 
 pub type FlushBeforeDynamic<'a> =
   Box<dyn FnMut(&mut IRDynamicInfo<'a>, &mut oxc_allocator::Vec<'a, Statement<'a>>) + 'a>;
@@ -123,7 +131,7 @@ pub fn gen_block_content<'a>(
   block: Option<BlockIRNode<'a>>,
   context: &'a CodegenContext<'a>,
   context_block: &'a mut BlockIRNode<'a>,
-  gen_effects_extra_frag: GenEffectsExtraFrag<'a>,
+  gen_lifted: Option<GenLifted<'a>>,
 ) -> oxc_allocator::Vec<'a, Statement<'a>> {
   let ast = context.ast;
   let mut statements = ArenaVec::new_in(ast);
@@ -140,6 +148,7 @@ pub fn gen_block_content<'a>(
   let deferred_custom_directives = Rc::clone(&custom_directives);
   let flush_operation_index = Rc::clone(&operation_index);
   let flush_effect_index = Rc::clone(&effect_index);
+  let flush_gen_lifted = gen_lifted.clone();
   let flush_before_dynamic = Rc::new(RefCell::new(Box::new(
     move |dynamic: &mut IRDynamicInfo<'a>,
           statements: &mut oxc_allocator::Vec<'a, Statement<'a>>| {
@@ -173,6 +182,7 @@ pub fn gen_block_content<'a>(
               .collect::<_>(),
             context,
             context_block,
+            flush_gen_lifted.as_ref(),
           );
           flush_effect_index.set(effect_end)
         }
@@ -212,10 +222,8 @@ pub fn gen_block_content<'a>(
       .collect(),
     context,
     context_block,
+    gen_lifted.as_ref(),
   );
-  if let Some(gen_extra_frag) = gen_effects_extra_frag {
-    gen_extra_frag(&mut statements, unsafe { &mut *context_block })
-  }
   // v-model directives and the listeners of their elements, see
   // `TransformContext::finalize_block`
   gen_operations(
@@ -230,6 +238,7 @@ pub fn gen_block_content<'a>(
     mem::take(&mut unsafe { &mut *context_block }.effect),
     context,
     context_block,
+    None,
   );
   statements.extend(gen_custom_directives(
     mem::take(&mut custom_directives.borrow_mut()),
@@ -265,27 +274,57 @@ fn gen_effects<'a>(
   effects: Vec<IREffect<'a>>,
   context: &'a CodegenContext<'a>,
   context_block: *mut BlockIRNode<'a>,
+  gen_lifted: Option<&GenLifted<'a>>,
 ) {
-  let mut group: Vec<IREffect<'a>> = Vec::new();
+  let ast = context.ast;
+  let mut reactive: Vec<IREffect<'a>> = Vec::new();
+  let mut lifted: ArenaVec<'a, Statement<'a>> = ArenaVec::new_in(ast);
+  let flush = move |statements: &mut oxc_allocator::Vec<'a, Statement<'a>>,
+                    reactive: &mut Vec<IREffect<'a>>,
+                    lifted: &mut ArenaVec<'a, Statement<'a>>| {
+    if let Some(statement) = gen_reactive_effects(mem::take(reactive), context, context_block) {
+      statements.push(statement);
+    }
+    let mut drained = ArenaVec::new_in(ast);
+    mem::swap(lifted, &mut drained);
+    statements.extend(drained);
+  };
   for effect in effects {
-    if effect.once {
-      if !group.is_empty()
-        && let Some(statement) = gen_reactive_effects(mem::take(&mut group), context, context_block)
-      {
-        statements.push(statement);
+    if let Some(gen_lifted) = gen_lifted
+      && effect.lift != EffectLift::None
+    {
+      let lifted_frag = {
+        let mut callback = gen_lifted.borrow_mut();
+        callback(effect, unsafe { &mut *context_block })
+      };
+      // A lifted binding keeps its place. Where that would split a render
+      // effect it runs right after it instead, but still ahead of a template
+      // ref, which may read what the binding wrote.
+      if !reactive.is_empty() {
+        lifted.extend(lifted_frag);
+      } else {
+        statements.extend(lifted_frag);
       }
+      continue;
+    }
+    if effect.once {
+      flush(statements, &mut reactive, &mut lifted);
       gen_operations(statements, effect.operations, None, context, unsafe {
         &mut *context_block
       });
     } else {
-      group.push(effect);
+      if !lifted.is_empty()
+        && effect
+          .operations
+          .iter()
+          .any(|oper| matches!(oper, OperationNode::SetTemplateRef(_)))
+      {
+        flush(statements, &mut reactive, &mut lifted);
+      }
+      reactive.push(effect);
     }
   }
-  if !group.is_empty()
-    && let Some(statement) = gen_reactive_effects(group, context, context_block)
-  {
-    statements.push(statement);
-  }
+  flush(statements, &mut reactive, &mut lifted);
 }
 
 fn gen_reactive_effects<'a>(

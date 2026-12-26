@@ -351,6 +351,7 @@ impl<'a> TransformContext<'a> {
       operations: vec![operation],
       order,
       once: false,
+      lift: Default::default(),
     });
   }
 
@@ -373,6 +374,7 @@ impl<'a> TransformContext<'a> {
       operations: vec![operation],
       order,
       once,
+      lift: Default::default(),
     });
   }
 

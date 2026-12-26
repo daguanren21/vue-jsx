@@ -407,6 +407,19 @@ impl<'a> Default for IRDynamicInfo<'a> {
   }
 }
 
+/// How a `v-for` pattern-matching pass lifts an effect out of the row's
+/// regular effects: into a selector callback or a key-only binding.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum EffectLift {
+  #[default]
+  None,
+  /// Emitted as a `_selectorN(...)` callback; the value indexes the selector
+  /// declarations in source order.
+  Selector(usize),
+  /// Emitted as a one-time binding outside any render effect.
+  KeyOnly,
+}
+
 #[derive(Debug, Default)]
 pub struct IREffect<'a> {
   pub operations: Vec<OperationNode<'a>>,
@@ -416,4 +429,7 @@ pub struct IREffect<'a> {
   /// No reactive dependencies: emitted as a plain operation at its sorted
   /// position instead of inside a render effect.
   pub once: bool,
+  /// Set by `v-for` pattern matching so codegen emits this effect as a lifted
+  /// fragment at its position.
+  pub lift: EffectLift,
 }
