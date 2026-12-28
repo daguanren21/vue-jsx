@@ -38,7 +38,7 @@ fn work_with_component() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Comp, { innerHTML: () => code.value }, null, true);
+  	const _n0 = _createComponent(Comp, () => ({ innerHTML: code.value }), null, 1);
   	return _n0;
   })();
   "#);

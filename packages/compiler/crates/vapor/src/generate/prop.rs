@@ -5,6 +5,7 @@ use oxc_ast::ast::{
 };
 use std::borrow::Cow;
 
+use common::text::camelize;
 use common::text::capitalize;
 use common::text::get_text_like_value;
 use napi::bindgen_prelude::Either3;
@@ -762,9 +763,8 @@ fn get_static_prop_key_name(
       format!("on:{}{}", key, handler_modifier_postfix)
     } else {
       format!(
-        "on{}{}{}",
-        key[0..1].to_uppercase(),
-        &key[1..],
+        "on{}{}",
+        capitalize(camelize(Cow::Borrowed(key))),
         handler_modifier_postfix
       )
     }
@@ -776,6 +776,27 @@ fn get_static_prop_key_name(
       handler_modifier_postfix
     )
   }
+}
+
+pub(crate) fn get_static_prop_key_name_of(prop: &IRProp, preserve_case: bool) -> String {
+  let key = match &prop.key {
+    Expression::StringLiteral(key) => key.value.as_str().unwrap_or_default(),
+    _ => "",
+  };
+  let postfix = prop
+    .handler_modifiers
+    .as_ref()
+    .map(|modifiers| get_handler_modifier_postfix(&modifiers.options))
+    .unwrap_or_default();
+  get_static_prop_key_name(key, prop.modifier, prop.handler, &postfix, preserve_case)
+}
+
+// a `v-on:evt` handler or a `:onXxx` value; both merge under the listener key
+pub(crate) fn is_listener_prop(prop: &IRProp) -> bool {
+  prop.handler
+    || (prop.modifier.is_none()
+      && !prop.model
+      && matches!(&prop.key, Expression::StringLiteral(key) if common::check::is_event(key.value.as_str().unwrap_or_default())))
 }
 
 pub(crate) fn get_handler_modifier_postfix<'a>(options: &[Cow<'a, str>]) -> String {
@@ -795,7 +816,7 @@ pub fn gen_dynamic_props<'a>(
   context: &'a CodegenContext<'a>,
 ) -> Statement<'a> {
   let ast = context.ast;
-  let dynamic_prop_names = get_dynamic_prop_names(&oper);
+  let dynamic_prop_names = gen_dynamic_prop_names(&oper.props, context, None);
   let is_svg = oper.is_svg;
   let values = oper.props.into_iter().map(|props| {
     match props {
@@ -846,20 +867,8 @@ pub fn gen_dynamic_props<'a>(
   arguments
     .push(Expression::new_array_expression(SPAN, ArenaVec::from_iter_in(values, ast), ast).into());
   // keep the flag in its own position
-  if let Some(names) = &dynamic_prop_names {
-    arguments.push(
-      Expression::new_array_expression(
-        SPAN,
-        ArenaVec::from_iter_in(
-          names.iter().map(|name| {
-            Expression::new_string_literal(SPAN, Str::from_str_in(name, ast), None, ast).into()
-          }),
-          ast,
-        ),
-        ast,
-      )
-      .into(),
-    );
+  if let Some(name) = &dynamic_prop_names {
+    arguments.push(Expression::new_identifier(SPAN, Str::from_str_in(name, ast), ast).into());
   } else if is_svg {
     arguments.push(Expression::new_null_literal(SPAN, ast).into());
   }
@@ -884,54 +893,58 @@ pub fn gen_dynamic_props<'a>(
   )
 }
 
-// vdom writes every static key with a dynamic value during hydration
-// (`dynamicProps`); once such a key is merged with a spread the runtime can no
-// longer tell it apart, so the list has to be passed along. upstream hoists it
-// next to the templates - the runtime only reads it and the call rebuilds its
-// arguments on every effect run anyway, so it is inlined here.
-fn get_dynamic_prop_names<'a>(oper: &SetDynamicPropsIRNode<'a>) -> Option<Vec<String>> {
-  collect_dynamic_prop_names(&oper.props)
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ComponentKeys {
+  Fixed,
+  Dynamic,
 }
 
-pub(crate) fn collect_dynamic_prop_names(props: &[IRProps]) -> Option<Vec<String>> {
+// vdom writes every static key with a dynamic value during hydration
+// (`dynamicProps`); once such a key is merged with a spread the runtime can no
+// longer tell it apart, so the list is hoisted next to the templates
+pub fn gen_dynamic_prop_names<'a>(
+  props: &[IRProps<'a>],
+  context: &'a CodegenContext<'a>,
+  component_keys: Option<ComponentKeys>,
+) -> Option<String> {
   let mut names: Vec<String> = vec![];
-  for props in props {
-    let Either3::A(props) = props else {
+  let mut has_static = false;
+  for group in props {
+    let Either3::A(group) = group else {
       continue;
     };
-    for prop in props {
+    for prop in group {
       let Expression::StringLiteral(key) = &prop.key else {
         continue;
       };
-      // only to keep the list short: the runtime ignores the flag for class /
-      // style / handlers and `.prop` forces itself
+      let key_content = key.value.as_str().unwrap_or_default();
       if prop.modifier == Some(".")
         || prop.handler
-        || key.value == "class"
-        || key.value == "style"
-        || !prop.values.iter().any(|value| !is_constant_node(value))
+        || key_content == "class"
+        || key_content == "style"
+        || (component_keys.is_some() && (key_content == "key" || is_listener_prop(prop)))
       {
         continue;
       }
-      names.push(get_static_prop_key_name(
-        key.value.as_str().unwrap_or_default(),
-        prop.modifier,
-        prop.handler,
-        &get_handler_modifier_postfix(
-          &prop
-            .handler_modifiers
-            .as_ref()
-            .map(|modifiers| modifiers.options.clone())
-            .unwrap_or_default(),
-        ),
-        false,
-      ));
+      if prop.values.iter().any(|value| !is_constant_node(value)) {
+        names.push(get_static_prop_key_name_of(prop, false));
+      } else {
+        has_static = true;
+      }
     }
   }
-  if names.is_empty() {
+  // For a fixed-key factory the runtime assumes all bindings are dynamic.
+  if component_keys == Some(ComponentKeys::Fixed) && !has_static {
     return None;
   }
-  Some(names)
+  if names.is_empty() {
+    return if component_keys == Some(ComponentKeys::Fixed) {
+      Some("0".to_string())
+    } else {
+      None
+    };
+  }
+  Some(context.register_dynamic_prop_names(names))
 }
 
 pub fn gen_literal_object_props<'a>(
@@ -947,74 +960,71 @@ pub fn gen_literal_object_props<'a>(
   let mut groups: IndexMap<String, (PropertyKey<'a>, Vec<Expression<'a>>, usize)> = IndexMap::new();
 
   for prop in props {
+    if is_listener_prop(&prop) {
+      let key_name = get_static_prop_key_name_of(&prop, !is_component);
+      let runtime_camelize = prop.runtime_camelize;
+      let modifier = prop.modifier;
+      let handler = prop.handler;
+      let options = prop
+        .handler_modifiers
+        .as_ref()
+        .map(|modifiers| modifiers.options.clone())
+        .unwrap_or_default();
+      let (keys, non_keys) = prop
+        .handler_modifiers
+        .map(|modifiers| (modifiers.keys, modifiers.non_keys))
+        .unwrap_or_default();
+      let key_frag = gen_prop_key(
+        prop.key,
+        runtime_camelize,
+        modifier,
+        handler,
+        options,
+        !is_component,
+        context,
+      );
+      let value = if handler {
+        gen_event_handler(context, prop.values, &keys, &non_keys)
+      } else {
+        gen_prop_value(prop.values, context)
+      };
+      match groups.entry(key_name) {
+        Entry::Occupied(mut entry) => entry.get_mut().1.push(value),
+        Entry::Vacant(entry) => {
+          let index = entries.len();
+          entries.push(None);
+          entry.insert((key_frag, vec![value], index));
+        }
+      }
+      continue;
+    }
+
     let IRProp {
       key,
       values,
       modifier,
+      runtime_camelize,
       handler,
       handler_modifiers,
-      runtime_camelize,
       ..
     } = prop;
     let options = handler_modifiers
       .as_ref()
       .map(|modifiers| modifiers.options.clone())
       .unwrap_or_default();
-
-    let value = if handler {
-      let (keys, non_keys) = handler_modifiers
-        .map(|modifiers| (modifiers.keys, modifiers.non_keys))
-        .unwrap_or_default();
-      gen_event_handler(context, values, &keys, &non_keys, false)
-    } else {
-      gen_prop_value(values, context)
-    };
-
-    if handler && let Expression::StringLiteral(key) = key {
-      let key_name = get_static_prop_key_name(
-        key.value.as_str().unwrap_or_default(),
-        modifier,
-        handler,
-        &get_handler_modifier_postfix(&options),
-        !is_component,
-      );
-      match groups.entry(key_name) {
-        Entry::Occupied(mut entry) => entry.get_mut().1.push(value),
-        Entry::Vacant(entry) => {
-          let index = entries.len();
-          entries.push(None);
-          entry.insert((
-            gen_prop_key(
-              Expression::StringLiteral(key),
-              runtime_camelize,
-              modifier,
-              handler,
-              options,
-              !is_component,
-              context,
-            ),
-            vec![value],
-            index,
-          ));
-        }
-      }
-      continue;
-    }
-
-    entries.push(Some(ObjectPropertyKind::new_object_property(
-      SPAN,
-      gen_prop_key(
-        key,
-        runtime_camelize,
-        modifier,
-        handler,
-        options,
-        false,
-        context,
-      ),
-      value,
+    let value = gen_prop_value(values, context);
+    let key_frag = gen_prop_key(
+      key,
+      runtime_camelize,
+      modifier,
+      handler,
+      options,
       false,
-      ast,
+      context,
+    );
+    let computed = key_frag.is_expression();
+    entries.push(Some(ObjectPropertyKind::new_object_property(
+      SPAN, key_frag, value, computed, ast,
     )));
   }
 

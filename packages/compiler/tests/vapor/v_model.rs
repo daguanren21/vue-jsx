@@ -444,10 +444,11 @@ fn component() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Comp, {
-  		modelValue: () => foo,
-  		"onUpdate:modelValue": () => (_value) => foo = _value
-  	}, null, true);
+  	const _on_update_modelValue = (_value) => foo = _value;
+  	const _n0 = _createComponent(Comp, () => ({
+  		modelValue: foo,
+  		"onUpdate:modelValue": _on_update_modelValue
+  	}), null, 1);
   	return _n0;
   })();
   "#);
@@ -466,10 +467,11 @@ fn component_with_arguments() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Comp, {
-  		bar: () => foo,
-  		"onUpdate:bar": () => (_value) => foo = _value
-  	}, null, true);
+  	const _on_update_bar = (_value) => foo = _value;
+  	const _n0 = _createComponent(Comp, () => ({
+  		bar: foo,
+  		"onUpdate:bar": _on_update_bar
+  	}), null, 1);
   	return _n0;
   })();
   "#);
@@ -487,11 +489,12 @@ fn component_with_dynamic_arguments() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { mergeProps as _mergeProps } from "vue";
   (() => {
-  	const _n0 = _createComponent(Comp, { $: [() => ({
+  	const _n0 = _createComponent(Comp, () => _mergeProps({
   		[arg]: foo,
   		["onUpdate:" + arg]: (_value) => foo = _value
-  	})] }, null, true);
+  	}), null, 9);
   	return _n0;
   })();
   "#);
@@ -509,13 +512,13 @@ fn component_with_dynamic_arguments_with_v_for() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createFor as _createFor } from "vue";
+  import { createFor as _createFor, mergeProps as _mergeProps } from "vue";
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0) => {
-  		const _n2 = _createComponent(Comp, { $: [() => ({
+  		const _n2 = _createComponent(Comp, () => _mergeProps({
   			[_for_item0.value.arg]: foo,
   			["onUpdate:" + _for_item0.value.arg]: (_value) => foo = _value
-  		})] });
+  		}), null, 8);
   		return _n2;
   	}, void 0, 130);
   	return _n0;
@@ -536,14 +539,16 @@ fn component_should_generate_model_value_modifiers() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Comp, {
-  		modelValue: () => foo,
-  		"onUpdate:modelValue": () => (_value) => foo = _value,
-  		modelModifiers: {
-  			trim: true,
-  			"bar-baz": true
-  		}
-  	}, null, true);
+  	const _on_update_modelValue = (_value) => foo = _value;
+  	const _m = {
+  		trim: true,
+  		"bar-baz": true
+  	};
+  	const _n0 = _createComponent(Comp, () => ({
+  		modelValue: foo,
+  		"onUpdate:modelValue": _on_update_modelValue,
+  		modelModifiers: _m
+  	}), null, 1);
   	return _n0;
   })();
   "#);
@@ -562,14 +567,18 @@ fn component_with_arguments_should_generate_model_modifiers() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Comp, {
-  		foo: () => foo,
-  		"onUpdate:foo": () => (_value) => foo = _value,
-  		fooModifiers: { trim: true },
-  		"onUpdate:foo-bar": () => (_value) => bar = _value,
-  		"foo-bar": () => bar,
-  		"foo-barModifiers": { number: true }
-  	}, null, true);
+  	const _on_update_foo = (_value) => foo = _value;
+  	const _m = { trim: true };
+  	const _on_update_fooBar = (_value) => bar = _value;
+  	const _m1 = { number: true };
+  	const _n0 = _createComponent(Comp, () => ({
+  		foo,
+  		"onUpdate:foo": _on_update_foo,
+  		fooModifiers: _m,
+  		"foo-bar": bar,
+  		"onUpdate:fooBar": _on_update_fooBar,
+  		"foo-barModifiers": _m1
+  	}), null, 1);
   	return _n0;
   })();
   "#);
@@ -587,16 +596,19 @@ fn component_with_dynamic_arguments_should_generate_model_modifiers() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { mergeProps as _mergeProps } from "vue";
   (() => {
-  	const _n0 = _createComponent(Comp, { $: [() => ({
+  	const _m = { trim: true };
+  	const _m1 = { number: true };
+  	const _n0 = _createComponent(Comp, () => _mergeProps({
   		[foo]: foo,
   		["onUpdate:" + foo]: (_value) => foo = _value,
-  		[foo + "Modifiers"]: { trim: true }
-  	}), () => ({
+  		[foo + "Modifiers"]: _m
+  	}, {
   		[bar.value]: bar,
   		["onUpdate:" + bar.value]: (_value) => bar = _value,
-  		[bar.value + "Modifiers"]: { number: true }
-  	})] }, null, true);
+  		[bar.value + "Modifiers"]: _m1
+  	}), null, 9);
   	return _n0;
   })();
   "#);
@@ -615,10 +627,11 @@ fn component_v_model_should_merge_with_explicit() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Comp, {
-  		modelValue: () => counter,
-  		"onUpdate:modelValue": () => [(_value) => counter = _value, onUpdate]
-  	}, null, true);
+  	const _on_update_modelValue = (_value) => counter = _value;
+  	const _n0 = _createComponent(Comp, () => ({
+  		modelValue: counter,
+  		"onUpdate:modelValue": [_on_update_modelValue, onUpdate]
+  	}), null, 1);
   	return _n0;
   })();
   "#);
@@ -636,12 +649,15 @@ fn v_model_after_dynamic_bind_keeps_model_getters() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { mergeProps as _mergeProps } from "vue";
   (() => {
-  	const _n0 = _createComponent(Comp, { $: [() => obj, {
-  		modelValue: () => foo,
-  		"onUpdate:modelValue": () => (_value) => foo = _value,
-  		modelModifiers: { trim: true }
-  	}] }, null, true);
+  	const _on_update_modelValue = (_value) => foo = _value;
+  	const _m = { trim: true };
+  	const _n0 = _createComponent(Comp, () => _mergeProps(obj, {
+  		modelValue: foo,
+  		"onUpdate:modelValue": _on_update_modelValue,
+  		modelModifiers: _m
+  	}), null, 9);
   	return _n0;
   })();
   "#);
@@ -659,15 +675,17 @@ fn array_args() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { mergeProps as _mergeProps } from "vue";
   (() => {
-  	const _n0 = _createComponent(Comp, { $: [() => ({
+  	const _m = {
+  		modify1: true,
+  		modify2: true
+  	};
+  	const _n0 = _createComponent(Comp, () => _mergeProps({
   		[bar]: foo,
   		["onUpdate:" + bar]: (_value) => foo = _value,
-  		[bar + "Modifiers"]: {
-  			modify1: true,
-  			modify2: true
-  		}
-  	})] }, null, true);
+  		[bar + "Modifiers"]: _m
+  	}), null, 9);
   	return _n0;
   })();
   "#);
@@ -686,14 +704,16 @@ fn array_args_with_modifiers() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Comp, {
-  		modelValue: () => foo,
-  		"onUpdate:modelValue": () => (_value) => foo = _value,
-  		modelModifiers: {
-  			modify1: true,
-  			modify2: true
-  		}
-  	}, null, true);
+  	const _on_update_modelValue = (_value) => foo = _value;
+  	const _m = {
+  		modify1: true,
+  		modify2: true
+  	};
+  	const _n0 = _createComponent(Comp, () => ({
+  		modelValue: foo,
+  		"onUpdate:modelValue": _on_update_modelValue,
+  		modelModifiers: _m
+  	}), null, 1);
   	return _n0;
   })();
   "#);
@@ -712,14 +732,16 @@ fn array_args_with_arg() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Comp, {
-  		foo: () => foo,
-  		"onUpdate:foo": () => (_value) => foo = _value,
-  		fooModifiers: {
-  			modify1: true,
-  			modify2: true
-  		}
-  	}, null, true);
+  	const _on_update_foo = (_value) => foo = _value;
+  	const _m = {
+  		modify1: true,
+  		modify2: true
+  	};
+  	const _n0 = _createComponent(Comp, () => ({
+  		foo,
+  		"onUpdate:foo": _on_update_foo,
+  		fooModifiers: _m
+  	}), null, 1);
   	return _n0;
   })();
   "#);
@@ -890,10 +912,11 @@ fn a_typescript_wrapper_on_a_component_target_is_unwrapped() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Comp, {
-  		modelValue: () => form.b satisfies string,
-  		"onUpdate:modelValue": () => (_value) => form.b = _value
-  	}, null, true);
+  	const _on_update_modelValue = (_value) => form.b = _value;
+  	const _n0 = _createComponent(Comp, () => ({
+  		modelValue: form.b satisfies string,
+  		"onUpdate:modelValue": _on_update_modelValue
+  	}), null, 1);
   	return _n0;
   })();
   "#);

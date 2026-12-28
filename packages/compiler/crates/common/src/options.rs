@@ -97,6 +97,8 @@ pub struct TransformOptions<'a> {
   // names of the block that contains it
   pub vapor_identifiers: RefCell<HashMap<&'a str, Vec<Option<Expression<'a>>>>>,
   pub vapor_slot_props_index: RefCell<i32>,
+  // static key lists hoisted next to the templates as `const _k0 = [...]`
+  pub vapor_dynamic_prop_names: RefCell<Vec<Vec<String>>>,
   pub slot_scopes: RefCell<IndexMap<Span, SlotScope<'a>>>,
   pub cache_index: RefCell<i32>,
   pub key_index: RefCell<i32>,
@@ -133,6 +135,7 @@ impl<'a> Default for TransformOptions<'a> {
       identifiers: RefCell::new(HashMap::default()),
       vapor_identifiers: RefCell::new(HashMap::default()),
       vapor_slot_props_index: RefCell::new(0),
+      vapor_dynamic_prop_names: RefCell::new(vec![]),
       slot_scopes: RefCell::new(IndexMap::new()),
       cache_index: RefCell::new(0),
       key_index: RefCell::new(0),

@@ -410,7 +410,7 @@ fn jsx_component_in_jsx_expression_container() {
   	const _n0 = _t0();
   	const _x0 = _child(_n0, true);
   	_setNodes(_x0, () => (() => {
-  		const _n0 = _createComponent(Comp, null, null, true);
+  		const _n0 = _createComponent(Comp, null, null, 1);
   		return _n0;
   	})());
   	return _n0;
@@ -745,7 +745,7 @@ fn text_run_among_static_children_of_a_component_keeps_source_order() {
   			_n1,
   			_n2
   		];
-  	}, true);
+  	}, 1);
   	return _n3;
   })();
   "#);

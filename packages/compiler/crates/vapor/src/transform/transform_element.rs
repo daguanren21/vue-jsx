@@ -39,7 +39,7 @@ use common::{
   error::ErrorCodes,
   expression::jsx_attribute_value_to_expression,
   html_nesting::{is_special_tag, open_scope, pops_open_descendants},
-  patch_flag::VaporSingleRoot,
+  patch_flag::VaporComponentFlags,
   text::{camelize, escape_attr_value, get_tag_name},
 };
 
@@ -168,12 +168,12 @@ pub unsafe fn transform_element<'a>(
   Some(Box::new(move || {
     if is_component {
       // Upstream `singleRoot || (context.isSlotRoot && !useCreateElement &&
-      // VaporSingleRoot.SLOT)`: the single root of a slot body layers under
-      // the single root of a component template
+      // VaporComponentFlags.SLOT_SINGLE_ROOT)`: the single root of a slot body
+      // layers under the single root of a component template
       let root = if single_root {
-        1
+        VaporComponentFlags::SINGLE_ROOT as i32
       } else if *context.is_slot_root.borrow() && !use_create_element {
-        VaporSingleRoot::SLOT as i32
+        VaporComponentFlags::SLOT_SINGLE_ROOT as i32
       } else {
         0
       };
@@ -652,7 +652,8 @@ pub fn transform_component_element<'a>(
   tag_span: Span,
   props_result: PropsResult<'a>,
   static_key: Option<Expression<'a>>,
-  // 1 = the single root of a component template, 2 = `VaporSingleRoot::SLOT`
+  // root flags of the creation call: `VaporComponentFlags::SINGLE_ROOT` or
+  // `VaporComponentFlags::SLOT_SINGLE_ROOT`
   root: i32,
   use_create_element: bool,
   custom_element: bool,

@@ -238,8 +238,10 @@ pub struct CreateComponentIRNode<'a> {
   pub props: Vec<IRProps<'a>>,
   pub slots: Vec<IRSlots<'a>>,
   pub asset: bool,
-  // `isSingleRoot` of the creation call: 1 = the single root of a component
-  // template, 2 = `VaporSingleRoot::SLOT`, the single root of a slot body
+  // root flags of the creation call: `VaporComponentFlags::SINGLE_ROOT` (1)
+  // for the single root of a component template,
+  // `VaporComponentFlags::SLOT_SINGLE_ROOT` (4) for the single root of a slot
+  // body
   pub root: i32,
   pub once: bool,
   // created by `createPlainElement` rather than `createComponent`

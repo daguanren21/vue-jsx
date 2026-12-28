@@ -399,11 +399,11 @@ fn prop_modifier_on_component_props() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Comp, { ".fooBar": () => id }, null, true);
+  	const _n0 = _createComponent(Comp, () => ({ ".fooBar": id }), null, 1);
   	return _n0;
   })();
   "#);
-  assert!(code.contains(r#"".fooBar": () => id"#));
+  assert!(code.contains(r#"".fooBar": id"#));
 }
 
 #[test]
@@ -419,11 +419,11 @@ fn attr_modifier_on_component_props() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Comp, { "^fooBar": () => id }, null, true);
+  	const _n0 = _createComponent(Comp, () => ({ "^fooBar": id }), null, 1);
   	return _n0;
   })();
   "#);
-  assert!(code.contains(r#""^fooBar": () => id"#));
+  assert!(code.contains(r#""^fooBar": id"#));
 }
 
 #[test]
@@ -461,13 +461,14 @@ fn attr_modifier_merged_with_v_bind_object() {
   assert_snapshot!(code, @r#"
   import { renderEffect as _renderEffect, setDynamicProps as _setDynamicProps, template as _template } from "vue";
   const _t0 = _template("<div>", 1);
+  const _k0 = ["^fooBar"];
   (() => {
   	const _n0 = _t0();
-  	_renderEffect(() => _setDynamicProps(_n0, [{ "^fooBar": id }, obj], ["^fooBar"]));
+  	_renderEffect(() => _setDynamicProps(_n0, [{ "^fooBar": id }, obj], _k0));
   	return _n0;
   })();
   "#);
-  assert!(code.contains(r#"_setDynamicProps(_n0, [{ "^fooBar": id }, obj], ["^fooBar"])"#));
+  assert!(code.contains(r#"_setDynamicProps(_n0, [{ "^fooBar": id }, obj], _k0)"#));
 }
 
 // a kebab-case key must reach the runtime verbatim - camelizing it while
@@ -485,13 +486,14 @@ fn attr_modifier_merged_with_v_bind_object_kebab_case_key() {
   assert_snapshot!(code, @r#"
   import { renderEffect as _renderEffect, setDynamicProps as _setDynamicProps, template as _template } from "vue";
   const _t0 = _template("<div>", 1);
+  const _k0 = ["^data-x"];
   (() => {
   	const _n0 = _t0();
-  	_renderEffect(() => _setDynamicProps(_n0, [{ "^data-x": id }, obj], ["^data-x"]));
+  	_renderEffect(() => _setDynamicProps(_n0, [{ "^data-x": id }, obj], _k0));
   	return _n0;
   })();
   "#);
-  assert!(code.contains(r#"_setDynamicProps(_n0, [{ "^data-x": id }, obj], ["^data-x"])"#));
+  assert!(code.contains(r#"_setDynamicProps(_n0, [{ "^data-x": id }, obj], _k0)"#));
 }
 
 // vdom writes the static keys of dynamic props during hydration (`dynamicProps`),
@@ -514,28 +516,30 @@ fn static_key_list_merged_with_v_bind_object() {
     }),
   )
   .code;
+  assert!(code.contains(r#"const _k0 = ["id"];"#), "{code}");
+  assert!(code.contains(r#"const _k1 = ["id", "title"];"#), "{code}");
   assert!(
-    code.contains(r#"_setDynamicProps(_n0, [{ id }, obj], ["id"])"#),
+    code.contains(r#"_setDynamicProps(_n0, [{ id }, obj], _k0)"#),
     "{code}"
   );
   assert!(
-    code.contains(r#"_setDynamicProps(_n2, [{ id: a }, o], ["id"])"#),
+    code.contains(r#"_setDynamicProps(_n2, [{ id: a }, o], _k0)"#),
     "{code}"
   );
   assert!(
-    code.contains(r#"_setDynamicProps(_n3, [{ id: b }, p], ["id"])"#),
+    code.contains(r#"_setDynamicProps(_n3, [{ id: b }, p], _k0)"#),
     "{code}"
   );
   assert!(
-    code.contains(r#"_setDynamicProps(_n4, [{ title: c }, q], ["title"])"#),
+    code.contains(r#"_setDynamicProps(_n4, [{ title: c }, q], _k2)"#),
     "{code}"
   );
   assert!(
-    code.contains(r#"_setDynamicProps(_n5, [{ viewBox: v }, obj], ["viewBox"], true)"#),
+    code.contains(r#"_setDynamicProps(_n5, [{ viewBox: v }, obj], _k3, true)"#),
     "{code}"
   );
   assert!(code.contains("_setDynamicProps(_n1, [obj, {"), "{code}");
-  assert!(code.contains(r#"}], ["id", "title"]);"#), "{code}");
+  assert!(code.contains("}], _k1);"), "{code}");
 }
 
 // a constant value is not a dynamic binding in vdom either, `class` / `style` are
@@ -596,7 +600,7 @@ fn static_key_list_is_omitted_for_constant_props() {
   )
   .code;
   assert!(
-    code.contains(r#"_setDynamicProps(_n0, [{ id: FOO }, obj], ["id"])"#),
+    code.contains(r#"_setDynamicProps(_n0, [{ id: FOO }, obj], _k0)"#),
     "{code}"
   );
 }
@@ -1318,7 +1322,7 @@ fn custom_element_number_literals() {
   		bigint: 1n,
   		str: "0",
   		text: "0"
-  	}, null, true);
+  	}, null, 1);
   	return _n0;
   })();
   "#);
@@ -1689,8 +1693,9 @@ fn groups_native_svg_event_bindings_without_changing_other_prop_helpers() {
   assert!(code.contains("_setDynamicProps(_n0, [{"), "{code}");
   assert!(code.contains("onclick: click"), "{code}");
   assert!(code.contains("onfocus: focus"), "{code}");
+  assert!(code.contains("], _k0, true"), "{code}");
   assert!(
-    code.contains("], [\"onclick\", \"onfocus\"], true"),
+    code.contains(r#"const _k0 = ["onclick", "onfocus"];"#),
     "{code}"
   );
   assert!(

@@ -10,7 +10,7 @@ use oxc_span::SPAN;
 
 use crate::generate::CodegenContext;
 use crate::generate::block::{SlotTemplates, gen_block, mark_slot_root_operations};
-use crate::generate::component::gen_raw_props;
+use crate::generate::component::gen_static_slot_props;
 use crate::generate::expression::gen_expression;
 use crate::generate::prop::gen_literal_object_props;
 use crate::ir::component::IRProps;
@@ -140,7 +140,10 @@ fn gen_slot_props<'a>(
       .iter()
       .all(|prop| matches!(&prop.key, Expression::StringLiteral(_)))
   {
-    return gen_raw_props(props, context);
+    let Either3::A(group) = props.into_iter().next().unwrap() else {
+      unreachable!()
+    };
+    return gen_static_slot_props(group, context);
   }
 
   let ast = context.ast;
