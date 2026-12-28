@@ -449,6 +449,9 @@ fn gen_component_props<'a>(
     ));
   }
 
+  let single_expression = props.len() == 1 && matches!(&props[0], Either3::C(_));
+  let single_handler = matches!(&props[0], Either3::C(dynamic) if dynamic.handler);
+
   let mut merge_args: Vec<Expression<'a>> = vec![];
   for p in props {
     match p {
@@ -527,8 +530,17 @@ fn gen_component_props<'a>(
   if merge_args.is_empty() {
     return None;
   }
-  let merge = call_helper(context, "_mergeProps", merge_args);
-  let fn_expr = gen_getter(merge, ast);
+  let value = if single_expression {
+    let expr = merge_args.remove(0);
+    if single_handler {
+      expr
+    } else {
+      Expression::new_parenthesized_expression(SPAN, expr, ast)
+    }
+  } else {
+    call_helper(context, "_mergeProps", merge_args)
+  };
+  let fn_expr = gen_getter(value, ast);
   Some(attach_factory_meta(
     fn_expr,
     key_meta,

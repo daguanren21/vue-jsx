@@ -388,6 +388,56 @@ fn component_dynamic_props_after_static_prop() {
 }
 
 #[test]
+fn component_single_spread_props() {
+  let code = transform(
+    "<Foo {...obj} />",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(code.contains("() => obj"), "{code}");
+  assert!(!code.contains("_mergeProps"), "{code}");
+}
+
+#[test]
+fn component_single_spread_object_literal_shapes() {
+  for (src, expected) in [
+    (
+      "<Foo {...{ [foo]: 1, ...obj }} />",
+      "() => ({ [foo]: 1, ...obj })",
+    ),
+    (
+      "<Foo {...{ __proto__: foo }} />",
+      "() => ({ __proto__: foo })",
+    ),
+    ("<Foo {...{ key: foo }} />", "() => ({ key: foo })"),
+    (
+      "<Foo {...{ foo: a, foo: b }} />",
+      "() => ({ foo: a, foo: b })",
+    ),
+    ("<Foo {...{ foo() {} }} />", "() => ({ foo() {} })"),
+    (
+      "<Foo v-on={{ [event]: onClick, ...listeners }} />",
+      "() => _toHandlers({ [event]: onClick, ...listeners })",
+    ),
+  ] {
+    let code = transform(
+      src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code;
+    let normalized = code.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(normalized.contains(expected), "{src}\n{code}");
+    assert!(!code.contains("_mergeProps"), "{src}\n{code}");
+  }
+}
+
+#[test]
 fn component_dynamic_props_before_static_prop() {
   let code = transform(
     "<Foo {...obj} id=\"foo\" />",
@@ -585,9 +635,9 @@ fn component_v_on() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { mergeProps as _mergeProps, toHandlers as _toHandlers } from "vue";
+  import { toHandlers as _toHandlers } from "vue";
   (() => {
-  	const _n0 = _createComponent(Foo, () => _mergeProps(_toHandlers(obj)), null, 9);
+  	const _n0 = _createComponent(Foo, () => _toHandlers(obj), null, 9);
   	return _n0;
   })();
   "#);
