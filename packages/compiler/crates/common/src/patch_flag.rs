@@ -238,6 +238,9 @@ pub enum VaporSlotFlags {
   // the enclosing boundary (unless ONCE), which renders its own fallback once
   // every root is invalid.
   Forwarded = 1 << 2,
+  // The slot props contain dynamic keys or spreads, so they are delivered via
+  // a factory that returns the merged props object.
+  DynamicProps = 1 << 3,
 }
 
 /**

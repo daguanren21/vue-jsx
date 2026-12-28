@@ -34,6 +34,7 @@ pub unsafe fn transform_slot_outlet<'a>(
   let mut slot_name = None;
   let props = &mut node.opening_element.attributes;
   let mut ir_props = vec![];
+  let mut slot_flags = 0;
   if !props.is_empty() {
     let props_result = build_props(
       directives,
@@ -45,6 +46,9 @@ pub unsafe fn transform_slot_outlet<'a>(
       get_effect_order,
       get_operation_index,
     );
+    if props_result.dynamic {
+      slot_flags |= VaporSlotFlags::DynamicProps as i32;
+    }
     match props_result.props {
       Either::A(props) => {
         ir_props = props;
@@ -98,7 +102,7 @@ pub unsafe fn transform_slot_outlet<'a>(
   Some(Box::new(move || {
     *context.is_slot_root.borrow_mut() = parent_is_slot_root;
     let fallback = exit_block.map(|exit_block| exit_block());
-    let mut flags = 0;
+    let mut flags = slot_flags;
     if *context.in_v_once.borrow() {
       flags |= VaporSlotFlags::Once as i32;
     }

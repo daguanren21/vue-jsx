@@ -820,8 +820,8 @@ pub fn gen_dynamic_props<'a>(
   let is_svg = oper.is_svg;
   let values = oper.props.into_iter().map(|props| {
     match props {
-      Either3::A(props) => gen_literal_object_props(props, context, false).into(),
-      Either3::B(prop) => gen_literal_object_props(vec![prop], context, false).into(),
+      Either3::A(props) => gen_literal_object_props(props, context).into(),
+      Either3::B(prop) => gen_literal_object_props(vec![prop], context).into(),
       // {...obj} / v-on={obj}
       Either3::C(props) => {
         let value = gen_expression(props.value, context, None, false);
@@ -947,10 +947,9 @@ pub fn gen_dynamic_prop_names<'a>(
   Some(context.register_dynamic_prop_names(names))
 }
 
-pub fn gen_literal_object_props<'a>(
+fn gen_literal_object_props<'a>(
   props: Vec<IRProp<'a>>,
   context: &'a CodegenContext<'a>,
-  is_component: bool,
 ) -> Expression<'a> {
   let ast = context.ast;
   let mut entries: Vec<Option<ObjectPropertyKind<'a>>> = vec![];
@@ -961,7 +960,7 @@ pub fn gen_literal_object_props<'a>(
 
   for prop in props {
     if is_listener_prop(&prop) {
-      let key_name = get_static_prop_key_name_of(&prop, !is_component);
+      let key_name = get_static_prop_key_name_of(&prop, true);
       let runtime_camelize = prop.runtime_camelize;
       let modifier = prop.modifier;
       let handler = prop.handler;
@@ -980,7 +979,7 @@ pub fn gen_literal_object_props<'a>(
         modifier,
         handler,
         options,
-        !is_component,
+        true,
         context,
       );
       let value = if handler {

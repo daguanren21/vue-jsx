@@ -93,11 +93,11 @@ fn default_slot_outlet_with_props() {
   assert_snapshot!(code, @r#"
   import { createSlot as _createSlot } from "vue";
   (() => {
-  	const _n0 = _createSlot("default", {
+  	const _n0 = _createSlot("default", () => ({
   		foo: "bar",
-  		baz: () => qux,
-  		"foo-bar": () => foo - bar
-  	});
+  		baz: qux,
+  		"foo-bar": foo - bar
+  	}));
   	return _n0;
   })();
   "#);
@@ -116,10 +116,10 @@ fn statically_named_slot_outlet_with_props() {
   assert_snapshot!(code, @r#"
   import { createSlot as _createSlot } from "vue";
   (() => {
-  	const _n0 = _createSlot("foo", {
+  	const _n0 = _createSlot("foo", () => ({
   		foo: "bar",
-  		baz: () => qux
-  	});
+  		baz: qux
+  	}));
   	return _n0;
   })();
   "#);
@@ -138,10 +138,10 @@ fn dynamically_named_slot_outlet_with_props() {
   assert_snapshot!(code, @r#"
   import { createSlot as _createSlot } from "vue";
   (() => {
-  	const _n0 = _createSlot(() => foo, {
+  	const _n0 = _createSlot(() => foo, () => ({
   		foo: "bar",
-  		baz: () => qux
-  	});
+  		baz: qux
+  	}));
   	return _n0;
   })();
   "#);
@@ -201,7 +201,7 @@ fn default_slot_outlet_with_props_and_fallback() {
   import { createSlot as _createSlot, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   (() => {
-  	const _n0 = _createSlot("default", { foo: () => bar }, _t0);
+  	const _n0 = _createSlot("default", () => ({ foo: bar }), _t0);
   	return _n0;
   })();
   "#);
@@ -221,7 +221,7 @@ fn named_slot_outlet_with_props_and_fallback() {
   import { createSlot as _createSlot, template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   (() => {
-  	const _n0 = _createSlot("foo", { foo: () => bar }, _t0);
+  	const _n0 = _createSlot("foo", () => ({ foo: bar }), _t0);
   	return _n0;
   })();
   "#);
@@ -338,10 +338,10 @@ fn slot_outlet_key_is_also_a_slot_prop() {
   import { createKeyedFragment as _createKeyedFragment, createSlot as _createSlot } from "vue";
   (() => {
   	const _n0 = _createKeyedFragment(() => id, () => {
-  		const _n2 = _createSlot("default", {
-  			key: () => id,
+  		const _n2 = _createSlot("default", () => ({
+  			key: id,
   			x: 1
-  		});
+  		}));
   		return _n2;
   	});
   	return _n0;
@@ -389,7 +389,7 @@ fn v_for_slot_outlet_key_is_also_a_slot_prop() {
   import { createFor as _createFor, createSlot as _createSlot } from "vue";
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0) => {
-  		const _n2 = _createSlot("default", { key: () => _for_item0.value });
+  		const _n2 = _createSlot("default", () => ({ key: _for_item0.value }));
   		return _n2;
   	}, (i) => i, 16);
   	return _n0;
@@ -398,7 +398,7 @@ fn v_for_slot_outlet_key_is_also_a_slot_prop() {
 }
 
 #[test]
-fn normalizes_static_slot_keys_inside_their_own_getters() {
+fn normalizes_static_slot_keys_inside_the_slot_props_factory() {
   let code = transform(
     r#"<slot class={classes()} style={styles()} title={title()} />"#,
     Some(TransformOptions {
@@ -408,15 +408,9 @@ fn normalizes_static_slot_keys_inside_their_own_getters() {
   )
   .code;
 
-  assert!(
-    code.contains("class: () => _normalizeClass(classes())"),
-    "{code}"
-  );
-  assert!(
-    code.contains("style: () => _normalizeStyle(styles())"),
-    "{code}"
-  );
-  assert!(code.contains("title: () => title()"), "{code}");
+  assert!(code.contains("class: _normalizeClass(classes())"), "{code}");
+  assert!(code.contains("style: _normalizeStyle(styles())"), "{code}");
+  assert!(code.contains("title: title()"), "{code}");
   assert!(!code.contains("_normalizeProps"), "{code}");
   assert!(!code.contains("_mergeProps"), "{code}");
 }
@@ -432,8 +426,8 @@ fn keeps_modified_class_and_style_keys_as_ordinary_props() {
   )
   .code;
 
-  assert!(code.contains(r#"".class": () => classes"#), "{code}");
-  assert!(code.contains(r#""^style": () => styles"#), "{code}");
+  assert!(code.contains(r#"".class": classes"#), "{code}");
+  assert!(code.contains(r#""^style": styles"#), "{code}");
   assert!(!code.contains("_normalizeClass"), "{code}");
   assert!(!code.contains("_normalizeStyle"), "{code}");
 }
@@ -465,7 +459,7 @@ fn merges_a_static_and_a_dynamic_class_into_one_normalized_prop() {
   .code;
 
   assert!(
-    code.contains(r#"class: () => _normalizeClass(["a", c])"#),
+    code.contains(r#"class: _normalizeClass(["a", c])"#),
     "{code}"
   );
 }
@@ -502,7 +496,12 @@ fn preserves_the_normalization_boundary_of_a_spread() {
       }),
     )
     .code;
-    assert!(code.contains(expected), "{src}\n{code}");
+    let normalized = code.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+      normalized.contains(&format!("() => {expected}")),
+      "{src}\n{code}"
+    );
+    assert!(normalized.contains(", null, 8"), "{src}\n{code}");
   }
 }
 
@@ -517,7 +516,7 @@ fn slot_listeners_are_props() {
   )
   .code;
 
-  assert!(code.contains("onClick: () => foo"), "{code}");
+  assert!(code.contains("onClick: foo"), "{code}");
   assert!(!code.contains("_on("), "{code}");
 }
 
@@ -532,7 +531,7 @@ fn slot_v_on_object_is_a_props_group() {
   )
   .code;
 
-  assert!(code.contains("{ $: [() => _toHandlers(obj)] }"), "{code}");
+  assert!(code.contains("() => _toHandlers(obj), null, 8"), "{code}");
 }
 
 #[test]
@@ -657,4 +656,68 @@ fn dynamically_named_slot_outlet_without_fallback_keeps_create_slot() {
   .code;
   assert!(code.contains("_createSlot(() => foo)"), "{code}");
   assert!(!code.contains("_createDynamicSlot"), "{code}");
+}
+
+#[test]
+fn hoists_inline_handlers_and_non_primitive_normalized_literals_for_slot_props() {
+  let code = transform(
+    r#"<slot class={["a", "b"]} style={{ color: "red" }} count={count} onClick={(e) => onClick(e)} />"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(
+    code.contains(r#"const _p = _normalizeClass(["a", "b"])"#),
+    "{code}"
+  );
+  assert!(
+    code.contains(r#"const _p1 = _normalizeStyle({ color: "red" })"#),
+    "{code}"
+  );
+  assert!(
+    code.contains("const _on_click = (e) => onClick(e)"),
+    "{code}"
+  );
+  assert!(code.contains("() => ({"), "{code}");
+  assert!(code.contains("class: _p,"), "{code}");
+  assert!(code.contains("style: _p1,"), "{code}");
+  assert!(code.contains("onClick: _on_click"), "{code}");
+}
+
+#[test]
+fn normalizes_dynamic_key_slot_props_from_a_spread() {
+  let code = transform(
+    r#"<slot {...{ [key]: value }} />"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  let normalized = code.split_whitespace().collect::<Vec<_>>().join(" ");
+  assert!(
+    normalized.contains("() => _normalizeProps(_guardReactiveProps({ [key]: value })), null, 8"),
+    "{code}"
+  );
+}
+
+#[test]
+fn hoists_inline_handlers_and_literals_next_to_spread() {
+  let code = transform(
+    r#"<slot {...obj} opts={{ a: 1 }} onPick={(e) => pick(e)} />"#,
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(code.contains("const _p = { a: 1 }"), "{code}");
+  assert!(code.contains("const _on_pick = (e) => pick(e)"), "{code}");
+  let normalized = code.split_whitespace().collect::<Vec<_>>().join(" ");
+  assert!(
+    normalized.contains("() => _mergeProps(obj, { opts: _p, onPick: _on_pick })"),
+    "{code}"
+  );
 }

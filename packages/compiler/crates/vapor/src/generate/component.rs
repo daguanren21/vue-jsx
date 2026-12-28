@@ -435,13 +435,7 @@ fn gen_component_props<'a>(
     if static_props.is_empty() {
       return None;
     }
-    let all_static = static_props.iter().all(|prop| {
-      if is_listener_prop(prop) {
-        is_static_listener(prop, context)
-      } else {
-        is_direct_static_literal_prop(prop, context)
-      }
-    });
+    let all_static = is_static_props(&static_props, context);
     let obj = gen_component_object_props(static_props, context, const_decls, !all_static);
     if all_static {
       return Some(obj);
@@ -473,7 +467,7 @@ fn gen_component_props<'a>(
           let key_for_update = prop.key.clone_in(ast.allocator());
           let model_value = prop.values[0].clone_in(ast.allocator());
           let model_modifiers = prop.model_modifiers.clone();
-          let mut entries = vec![gen_prop_property(prop, context, false, false)];
+          let mut entries = vec![gen_prop_property(prop, context)];
           let key_expr = gen_expression(
             key_for_update.clone_in(ast.allocator()),
             context,
@@ -515,7 +509,7 @@ fn gen_component_props<'a>(
           merge_args.push(object_expression(entries, ast));
         } else {
           merge_args.push(object_expression(
-            vec![gen_prop_property(prop, context, false, false)],
+            vec![gen_prop_property(prop, context)],
             ast,
           ));
         }
@@ -591,7 +585,7 @@ fn fill_handler_groups<'a>(
   }
 }
 
-fn gen_component_object_props<'a>(
+pub(crate) fn gen_component_object_props<'a>(
   props: IRPropsStatic<'a>,
   context: &'a CodegenContext<'a>,
   const_decls: &mut Vec<Statement<'a>>,
@@ -672,7 +666,7 @@ fn gen_component_object_props<'a>(
       .map(|modifiers| modifiers.options.clone())
       .unwrap_or_default();
     if non_primitive {
-      let val = gen_prop_value(values, context);
+      let val = gen_normalized_prop_value(values, normalize, to_display_string, context);
       let const_name = context.get_unique_local_name("_p");
       const_decls.push(const_declaration(const_name.clone(), val, ast));
       let key_frag = gen_prop_key(
@@ -699,8 +693,6 @@ fn gen_component_object_props<'a>(
         handler_modifiers,
         normalize,
         to_display_string,
-        false,
-        false,
         context,
       )));
     }
@@ -744,80 +736,20 @@ fn gen_component_object_props<'a>(
   object_expression(entries.into_iter().flatten().collect(), ast)
 }
 
-pub fn gen_static_slot_props<'a>(
-  props: IRPropsStatic<'a>,
-  context: &'a CodegenContext<'a>,
-) -> Option<Expression<'a>> {
-  if props.is_empty() {
-    return None;
-  }
-  let ast = context.ast;
-  let mut entries: Vec<Option<ObjectPropertyKind<'a>>> = vec![];
-  let mut groups: IndexMap<String, HandlerGroup<'a>> = IndexMap::new();
-
-  for prop in props {
-    if is_listener_prop(&prop) {
-      let key_name = get_static_prop_key_name_of(&prop, false);
-      let runtime_camelize = prop.runtime_camelize;
-      let modifier = prop.modifier;
-      let handler_flag = prop.handler;
-      let options = prop
-        .handler_modifiers
-        .as_ref()
-        .map(|modifiers| modifiers.options.clone())
-        .unwrap_or_default();
-      let (keys, non_keys) = prop
-        .handler_modifiers
-        .map(|modifiers| (modifiers.keys, modifiers.non_keys))
-        .unwrap_or_default();
-      let key_frag = gen_prop_key(
-        prop.key,
-        runtime_camelize,
-        modifier,
-        handler_flag,
-        options,
-        false,
-        context,
-      );
-      let handler = if handler_flag {
-        gen_event_handler(context, prop.values, &keys, &non_keys)
-      } else {
-        Expression::new_parenthesized_expression(SPAN, gen_prop_value(prop.values, context), ast)
-      };
-      add_handler(&mut groups, &mut entries, key_name, key_frag, handler);
-      continue;
-    }
-    let direct = is_direct_static_literal_prop(&prop, context);
-    entries.push(Some(gen_prop_property(prop, context, true, direct)));
-  }
-
-  for group in groups.into_values() {
-    let handler_value = if group.handlers.len() > 1 {
-      Expression::new_array_expression(
-        SPAN,
-        ArenaVec::from_iter_in(group.handlers.into_iter().map(Into::into), ast),
-        ast,
-      )
+// whether the props can be passed as a plain object instead of a factory
+pub(crate) fn is_static_props<'a>(props: &[IRProp<'a>], context: &'a CodegenContext<'a>) -> bool {
+  props.iter().all(|prop| {
+    if is_listener_prop(prop) {
+      is_static_listener(prop, context)
     } else {
-      group.handlers.into_iter().next().unwrap()
-    };
-    entries[group.index] = Some(property(
-      group.key_frag,
-      gen_getter(handler_value, ast),
-      ast,
-    ));
-  }
-  Some(object_expression(
-    entries.into_iter().flatten().collect(),
-    ast,
-  ))
+      is_direct_static_literal_prop(prop, context)
+    }
+  })
 }
 
 fn gen_prop_property<'a>(
   prop: IRProp<'a>,
   context: &'a CodegenContext<'a>,
-  is_static: bool,
-  direct_static_literal: bool,
 ) -> ObjectPropertyKind<'a> {
   let IRProp {
     key,
@@ -839,10 +771,32 @@ fn gen_prop_property<'a>(
     handler_modifiers,
     normalize,
     to_display_string,
-    is_static,
-    direct_static_literal,
     context,
   )
+}
+
+fn gen_normalized_prop_value<'a>(
+  values: Vec<Expression<'a>>,
+  normalize: Option<&'a str>,
+  to_display_string: bool,
+  context: &'a CodegenContext<'a>,
+) -> Expression<'a> {
+  let mut value = gen_prop_value(values, context);
+  if let Some(normalize) = normalize {
+    value = call_helper(
+      context,
+      if normalize == "class" {
+        "_normalizeClass"
+      } else {
+        "_normalizeStyle"
+      },
+      vec![value],
+    );
+  }
+  if to_display_string {
+    value = call_helper(context, "_toDisplayString", vec![value]);
+  }
+  value
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -855,8 +809,6 @@ fn gen_prop_property_from_parts<'a>(
   handler_modifiers: Option<Modifiers<'a>>,
   normalize: Option<&'a str>,
   to_display_string: bool,
-  is_static: bool,
-  direct_static_literal: bool,
   context: &'a CodegenContext<'a>,
 ) -> ObjectPropertyKind<'a> {
   let ast = context.ast;
@@ -871,30 +823,7 @@ fn gen_prop_property_from_parts<'a>(
   let value = if handler {
     gen_event_handler(context, values, &keys, &non_keys)
   } else {
-    let mut value = gen_prop_value(values, context);
-    if let Some(normalize) = normalize {
-      value = call_helper(
-        context,
-        if normalize == "class" {
-          "_normalizeClass"
-        } else {
-          "_normalizeStyle"
-        },
-        vec![value],
-      );
-    }
-    if to_display_string {
-      value = call_helper(context, "_toDisplayString", vec![value]);
-    }
-    if is_static {
-      if direct_static_literal {
-        value
-      } else {
-        gen_getter(value, ast)
-      }
-    } else {
-      value
-    }
+    gen_normalized_prop_value(values, normalize, to_display_string, context)
   };
   let key_frag = gen_prop_key(
     key,
