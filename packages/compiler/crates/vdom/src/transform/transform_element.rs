@@ -160,7 +160,20 @@ pub unsafe fn transform_element<'a>(
         && vnode_tag != "Teleport" // Teleport is not a real component and has dedicated runtime handling
         && vnode_tag != "KeepAlive"; // explained above.
 
-      if is_fragment && should_use_block {
+      if context.options.optimize
+        && (is_fragment || !should_build_as_slots)
+        && context
+          .children_state
+          .borrow()
+          .get(&node_span)
+          .is_some_and(|state| state.has_spread)
+      {
+        // Spliced VNodes are not necessarily tracked by the current block.
+        // Isolate this list and let Vue diff its actual children on updates.
+        should_use_block = true;
+        is_block_required = true;
+        patch_flag = PatchFlags::Bail as i32;
+      } else if is_fragment && should_use_block {
         patch_flag |= PatchFlags::StableFragment as i32;
       }
 
@@ -196,7 +209,8 @@ pub unsafe fn transform_element<'a>(
     }
 
     // patchFlag & dynamicPropNames
-    let vnode_dynamic_props = if !dynamic_prop_names.is_empty() {
+    let bail = patch_flag == PatchFlags::Bail as i32;
+    let vnode_dynamic_props = if !bail && !dynamic_prop_names.is_empty() {
       if !is_fragment && is_component {
         should_use_block = true;
       }
@@ -234,7 +248,7 @@ pub unsafe fn transform_element<'a>(
       is_block_required,
       needs_patch: needs_patch
         && (patch_flag == 0 || patch_flag == PatchFlags::NeedHydration as i32),
-      disable_tracking: false,
+      disable_tracking: bail,
       is_component,
       v_for: None,
       v_if: None,

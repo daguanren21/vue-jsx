@@ -153,6 +153,41 @@ test('updates a keyed v-for list', async () => {
   app.unmount()
 })
 
+test.each([false, true])('updates spread children between siblings (vapor: %s)', async (vapor) => {
+  const result = transform(
+    `${PREFIX}export default function App() {
+  return <section><b>start</b>{...state.list.value}<i>end</i></section>
+}`,
+    { filename: 'App.vue', vapor },
+  )
+  expect(result.errors).toEqual([])
+  const mod = evaluate(result.code)
+  const container = document.createElement('div')
+  const app = vapor ? Vue.createVaporApp(mod.default) : Vue.createApp(mod.default)
+  app.mount(container)
+  const html = () => stripComments(container.innerHTML)
+  expect(html()).toBe('<section><b>start</b>ab<i>end</i></section>')
+  mod.state.list.value = []
+  await Vue.nextTick()
+  expect(html()).toBe('<section><b>start</b><i>end</i></section>')
+  mod.state.list.value = ['c']
+  await Vue.nextTick()
+  expect(html()).toBe('<section><b>start</b>c<i>end</i></section>')
+  app.unmount()
+})
+
+test('keeps callback parameters distinct from loop aliases in spread children', async () => {
+  const { container, app } = await mount(
+    `${PREFIX}export default function App() {
+  return <div v-for={item in state.items.value}>
+    {item.text}:{...state.list.value.map(item => item.toUpperCase())}
+  </div>
+}`,
+  )
+  expect(container.textContent).toBe('a:ABb:AB')
+  app.unmount()
+})
+
 test('passes dynamic and spread props to a component', async () => {
   const { container, mod, app } = await mount(
     `${PREFIX}const Box = defineVaporComponent(
