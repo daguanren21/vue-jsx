@@ -103,7 +103,7 @@ pub fn build_slots<'a>(
   let ast = context.ast;
   let _node = node as *mut JSXElement;
   let tag_name = directives.tag_name;
-  let is_fragment = tag_name == "Fragment" || tag_name == "_Fragment";
+  let is_fragment = context.options.is_fragment(tag_name);
   let is_for_component = tag_name == "For";
   let mut slots_properties = ArenaVec::new_in(ast);
   let mut dynamic_slots = ArenaVec::new_in(ast);

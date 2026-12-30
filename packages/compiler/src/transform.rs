@@ -42,11 +42,7 @@ impl<'a> Transform<'a> {
         )
       {
         if options.ssr {
-          callee.name = "_defineVaporSSRComponent".into();
-          options
-            .helpers
-            .borrow_mut()
-            .insert("defineVaporSSRComponent");
+          callee.name = options.helper("_defineVaporSSRComponent").into();
         }
         *options.in_vapor.borrow_mut() += 1;
       } else if matches!(
@@ -125,7 +121,7 @@ impl<'a> Transform<'a> {
         SPAN,
         Expression::new_call_expression(
           SPAN,
-          Expression::new_identifier(SPAN, Str::new_const("_delegateEvents"), ast),
+          Expression::new_identifier(SPAN, self.options.helper("_delegateEvents"), ast),
           None,
           oxc_allocator::Vec::from_iter_in(
             delegates.iter().map(|delegate| {
@@ -143,6 +139,8 @@ impl<'a> Transform<'a> {
       ));
     }
 
+    let local_helper =
+      |export: &str| Str::from_str_in(self.options.binding_name(&format!("_{export}")), ast);
     let mut helpers = self.options.helpers.take();
     if !helpers.is_empty() {
       if helpers.contains("defineVaporSSRComponent") {
@@ -188,11 +186,7 @@ impl<'a> Transform<'a> {
               ImportDeclarationSpecifier::new_import_specifier(
                 SPAN,
                 ModuleExportName::new_identifier_name(SPAN, Str::from_str_in(helper, ast), ast),
-                BindingIdentifier::new(
-                  SPAN,
-                  Str::from_str_in(format!("_{}", helper).as_str(), ast),
-                  ast,
-                ),
+                BindingIdentifier::new(SPAN, local_helper(helper), ast),
                 ImportOrExportKind::Value,
                 ast,
               )
@@ -246,11 +240,7 @@ impl<'a> Transform<'a> {
               ImportDeclarationSpecifier::new_import_specifier(
                 SPAN,
                 ModuleExportName::new_identifier_name(SPAN, Str::from_str_in(helper, ast), ast),
-                BindingIdentifier::new(
-                  SPAN,
-                  Str::from_str_in(format!("_{}", helper).as_str(), ast),
-                  ast,
-                ),
+                BindingIdentifier::new(SPAN, local_helper(helper), ast),
                 ImportOrExportKind::Value,
                 ast,
               )
@@ -285,11 +275,7 @@ impl<'a> Transform<'a> {
               ImportDeclarationSpecifier::new_import_specifier(
                 SPAN,
                 ModuleExportName::new_identifier_name(SPAN, Str::from_str_in(helper, ast), ast),
-                BindingIdentifier::new(
-                  SPAN,
-                  Str::from_str_in(format!("_{}", helper).as_str(), ast),
-                  ast,
-                ),
+                BindingIdentifier::new(SPAN, local_helper(helper), ast),
                 ImportOrExportKind::Value,
                 ast,
               )
@@ -343,7 +329,7 @@ impl<'a> Transform<'a> {
                 None,
                 Some(Expression::new_call_expression(
                   SPAN,
-                  Expression::new_identifier(SPAN, Str::new_const("_template"), ast),
+                  Expression::new_identifier(SPAN, self.options.binding_name("_template"), ast),
                   None,
                   ArenaVec::from_iter_in(
                     [

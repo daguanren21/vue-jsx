@@ -50,7 +50,7 @@ impl<'a> HmrOrSsrTransform<'a> {
           "defineVaporComponent",
           "defineCustomElement",
           "defineVaporCustomElement",
-          "_defineVaporSSRComponent",
+          options.binding_name("_defineVaporSSRComponent"),
         ]
       },
     }
@@ -268,7 +268,7 @@ impl<'a> HmrOrSsrTransform<'a> {
               ImportDeclarationSpecifier::new_import_specifier(
                 SPAN,
                 ModuleExportName::new_identifier_reference(SPAN, "ssrRegisterHelper", ast),
-                BindingIdentifier::new(SPAN, "ssrRegisterHelper", ast),
+                BindingIdentifier::new(SPAN, self.options.binding_name("ssrRegisterHelper"), ast),
                 ImportOrExportKind::Value,
                 ast,
               ),
@@ -299,7 +299,7 @@ impl<'a> HmrOrSsrTransform<'a> {
             SPAN,
             Expression::new_call_expression(
               SPAN,
-              Expression::new_identifier(SPAN, "ssrRegisterHelper", ast),
+              Expression::new_identifier(SPAN, self.options.binding_name("ssrRegisterHelper"), ast),
               None,
               ArenaVec::from_array_in(
                 [
@@ -572,11 +572,11 @@ impl<'a> HmrOrSsrTransform<'a> {
   /// the runtime helpers). Only component-like bindings are wrapped
   /// ([`should_wrap_component`]), so a lower case helper stays a plain function.
   fn wrap_function_components(&self, ast: &AstBuilder<'a>, program: &mut Program<'a>) {
-    let local_alias = if self.options.vapor {
+    let local_alias = self.options.binding_name(if self.options.vapor {
       "_defineVaporHmrComponent"
     } else {
       "_defineHmrComponent"
-    };
+    });
     let functions = self
       .components
       .iter()
@@ -742,7 +742,7 @@ fn reassign_declaration<'a>(ast: &AstBuilder<'a>, name: &str, local_alias: &str)
 }
 
 /// `import { defineHmrComponent as _defineHmrComponent } from "<runtime>";`
-fn hmr_import<'a>(ast: &AstBuilder<'a>, options: &TransformOptions<'a>) -> Statement<'a> {
+fn hmr_import<'a>(ast: &AstBuilder<'a>, options: &'a TransformOptions<'a>) -> Statement<'a> {
   let (exported, local_alias, module_path) = if !options.vapor {
     ("defineHmrComponent", "_defineHmrComponent", "/vue-jsx/vdom")
   } else {
@@ -758,7 +758,7 @@ fn hmr_import<'a>(ast: &AstBuilder<'a>, options: &TransformOptions<'a>) -> State
       ImportDeclarationSpecifier::new_import_specifier(
         SPAN,
         ModuleExportName::new_identifier_name(SPAN, exported, ast),
-        BindingIdentifier::new(SPAN, local_alias, ast),
+        BindingIdentifier::new(SPAN, options.binding_name(local_alias), ast),
         ImportOrExportKind::Value,
         ast,
       ),

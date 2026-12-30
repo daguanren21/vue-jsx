@@ -164,7 +164,7 @@ pub fn _transform(env: Env, source: String, options: Option<CompilerOptions>) ->
 
 pub fn transform<'a>(source: &'a str, options: Option<TransformOptions<'a>>) -> CodegenReturn<'a> {
   use oxc_codegen::CodegenOptions;
-  let options = options.unwrap_or_default();
+  let mut options = options.unwrap_or_default();
   *options.source_text.borrow_mut() = source;
   *options.source_type.borrow_mut() = {
     if let Some(ext) = Path::new(options.filename)
@@ -196,6 +196,7 @@ pub fn transform<'a>(source: &'a str, options: Option<TransformOptions<'a>>) -> 
     for error in &semantic_return.diagnostics {
       options.on_error.as_ref()(error.message.to_string(), diagnostic_span(error));
     }
+    options.reserve_names(&semantic_return.semantic);
     *options.semantic.borrow_mut() = semantic_return.semantic;
     Transform::new(unsafe { &*(&options as *const _) }).visit(&mut program);
   }
