@@ -268,7 +268,7 @@ impl<'a> HmrOrSsrTransform<'a> {
               ImportDeclarationSpecifier::new_import_specifier(
                 SPAN,
                 ModuleExportName::new_identifier_reference(SPAN, "ssrRegisterHelper", ast),
-                BindingIdentifier::new(SPAN, "ssrRegisterHelper", ast),
+                BindingIdentifier::new(SPAN, "_ssrRegisterHelper", ast),
                 ImportOrExportKind::Value,
                 ast,
               ),
@@ -299,7 +299,7 @@ impl<'a> HmrOrSsrTransform<'a> {
             SPAN,
             Expression::new_call_expression(
               SPAN,
-              Expression::new_identifier(SPAN, "ssrRegisterHelper", ast),
+              Expression::new_identifier(SPAN, "_ssrRegisterHelper", ast),
               None,
               ArenaVec::from_array_in(
                 [

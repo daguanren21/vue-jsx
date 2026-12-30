@@ -12,10 +12,10 @@ pub fn ssr_export() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { ssrRegisterHelper } from "/vue-jsx/ssr";
+  import { ssrRegisterHelper as _ssrRegisterHelper } from "/vue-jsx/ssr";
   const __moduleId = "index.jsx";
   export const foo = () => {};
-  ssrRegisterHelper(foo, __moduleId);
+  _ssrRegisterHelper(foo, __moduleId);
   "#);
 }
 
@@ -33,11 +33,11 @@ pub fn ssr_export_default() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { ssrRegisterHelper } from "/vue-jsx/ssr";
+  import { ssrRegisterHelper as _ssrRegisterHelper } from "/vue-jsx/ssr";
   const __moduleId = "index.jsx";
   const Comp = () => {};
   export default Comp;
-  ssrRegisterHelper(Comp, __moduleId);
+  _ssrRegisterHelper(Comp, __moduleId);
   "#);
 }
 
