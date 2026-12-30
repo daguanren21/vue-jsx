@@ -23,7 +23,7 @@ use oxc_span::{GetSpan, SPAN};
 use crate::hmr_or_ssr::HmrOrSsrTransform;
 
 pub struct Transform<'a> {
-  ast: AstBuilder<'a>,
+  ast: &'a AstBuilder<'a>,
   source_text: &'a str,
   roots: Vec<RootJsx<'a>>,
   options: &'a TransformOptions<'a>,
@@ -31,8 +31,7 @@ pub struct Transform<'a> {
 
 impl<'a> Transform<'a> {
   pub fn new(options: &'a TransformOptions<'a>) -> Self {
-    let ast = AstBuilder::new(&options.allocator);
-    let ast_ptr = &ast as *const _;
+    let ast: &'a AstBuilder<'a> = options.allocator.alloc(AstBuilder::new(&options.allocator));
     *options.on_enter_expression.borrow_mut() = Some(Box::new(|node| unsafe {
       if let Expression::CallExpression(node) = &mut *node
         && let Expression::Identifier(callee) = &mut node.callee
@@ -83,10 +82,10 @@ impl<'a> Transform<'a> {
       let node = (&mut *node_ptr).take_in(&&options.allocator);
       let expression = if vdom {
         use vdom::transform::TransformContext;
-        TransformContext::new(node, options, &*ast_ptr).transform()
+        TransformContext::new(node, options, ast).transform()
       } else {
         use vapor::transform::TransformContext;
-        TransformContext::new(node, options, &*ast_ptr).transform()
+        TransformContext::new(node, options, ast).transform()
       };
       RootJsx {
         node_ptr,
@@ -106,7 +105,7 @@ impl<'a> Transform<'a> {
     self.source_text = program.source_text;
 
     self.visit_program(program);
-    let ast = &self.ast;
+    let ast = self.ast;
 
     if self.options.ssr || !matches!(self.options.hmr, Either::A(false)) {
       HmrOrSsrTransform::new(self.options).visit(ast, program);
