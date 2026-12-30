@@ -84,6 +84,23 @@ pub fn ssr_slots() {
 }
 
 #[test]
+fn ssr_keeps_root_fragment_children() {
+  for source in ["<>{...items}</>", "<><b/>{...items}</>"] {
+    let code = transform(
+      source,
+      Some(TransformOptions {
+        ssr: true,
+        optimize: false,
+        ..Default::default()
+      }),
+    )
+    .code;
+    assert!(code.contains("_createVNode(_Fragment, null, ["));
+    assert!(code.contains("...items]"));
+  }
+}
+
+#[test]
 pub fn ssr_flattens_shorthand_fragments() {
   // Vapor inlines a shorthand `<>` fragment into the parent template, so SSR must not
   // wrap its children in a Fragment range; the v-if branch keeps its own block.

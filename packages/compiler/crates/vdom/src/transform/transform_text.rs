@@ -32,6 +32,14 @@ pub unsafe fn transform_text<'a>(
 ) -> Option<Box<dyn FnOnce() + 'a>> {
   let ast = context.ast;
   let node = unsafe { &mut *context_node };
+  if let JSXChild::Spread(spread) = node {
+    spread.expression = context.process_expression(&mut spread.expression).0;
+    // A slot can return a different number of children on each invocation.
+    if let Some((_, slot)) = context.options.slot_scopes.borrow_mut().last_mut() {
+      slot.dynamic = true;
+    }
+    return None;
+  }
   let is_component = directives.is_component;
   let is_template = directives.is_template;
   if !matches!(node, JSXChild::Element(_) | JSXChild::Fragment(_)) {

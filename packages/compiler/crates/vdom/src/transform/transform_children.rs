@@ -3,7 +3,7 @@ use oxc_ast::ast::JSXChild;
 
 use crate::transform::TransformContext;
 
-use common::{directive::Directives, text::is_empty_text};
+use common::{ast::RootNode, directive::Directives, text::is_empty_text};
 
 /// # SAFETY
 pub unsafe fn transform_children<'a>(
@@ -29,8 +29,11 @@ pub unsafe fn transform_children<'a>(
       // Vapor inlines a shorthand `<>` fragment into its parent's children, so SSR has to
       // do the same: a vdom `Fragment` vnode would wrap those children in a range marker
       // that the vapor client template never claims. `v-if` / `v-for` generated fragments
-      // carry an inverted span and stay as blocks.
+      // carry an inverted span and stay as blocks. The synthetic root must
+      // keep its one return value: flattening it would discard all but the
+      // first child, and a spread cannot be emitted outside a list.
       if context.options.ssr
+        && !RootNode::is_root(node)
         && let JSXChild::Fragment(fragment) = &mut (&mut *children)[i]
         && fragment.span.end > fragment.span.start
       {

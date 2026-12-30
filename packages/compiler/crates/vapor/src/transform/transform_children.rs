@@ -1,7 +1,7 @@
 use std::{borrow::Cow, mem};
 
 use oxc_allocator::{CloneIn, TakeIn};
-use oxc_ast::ast::{Expression, JSXAttributeItem, JSXAttributeName, JSXChild};
+use oxc_ast::ast::{JSXAttributeItem, JSXAttributeName, JSXChild};
 use oxc_span::{GetSpan, SPAN, Span};
 
 use crate::{
@@ -22,7 +22,7 @@ use common::{
   check::get_namespace,
   directive::Directives,
   html_nesting::{enter_open_scope, keeps_in_template, open_scope},
-  text::{get_tag_name, is_empty_text},
+  text::{get_tag_name, is_empty_text, is_text_like},
 };
 
 /// # SAFETY
@@ -182,12 +182,8 @@ pub unsafe fn transform_children<'a>(
     let exit_context = context.create(
       if is_text_child
         && let Some(next) = unsafe { &mut *children_ptr }.get_mut(i + 1)
-        && let JSXChild::ExpressionContainer(exp) = next
-        && let Some(expression) = exp.expression.as_expression()
-        && !matches!(
-          expression.get_inner_expression(),
-          Expression::ConditionalExpression(_)
-        )
+        && !matches!(next, JSXChild::Text(_))
+        && is_text_like(next)
       {
         next_is_interpolation = true;
         child.clone_in(context.allocator)

@@ -1,9 +1,11 @@
-use oxc_ast::ast::{ConditionalExpression, Expression, JSXChild, Str};
+use oxc_ast::ast::{
+  ArrayExpression, ArrayExpressionElement, ConditionalExpression, Expression, JSXChild, Str,
+};
 use rustc_hash::FxHashSet as HashSet;
 use std::borrow::Cow;
 
 use napi::Either;
-use oxc_allocator::{GetAllocator, TakeIn};
+use oxc_allocator::{ArenaVec, GetAllocator, TakeIn};
 
 use oxc_span::{GetSpan, SPAN};
 
@@ -95,6 +97,7 @@ pub unsafe fn transform_text<'a>(
         dynamic.flags |= DynamicFlag::NonTemplate as i32;
       }
     }
+    JSXChild::Spread(_) => process_interpolation(node, context, context_block, parent_node, seen),
     JSXChild::Text(node) => {
       // Check if this is a root-level text node (parent is ROOT or fragment)
       // Root-level text nodes go through createNode() which doesn't need escaping
@@ -219,6 +222,8 @@ fn process_children<'a>(
         } {
           has_interp = true
         }
+      } else if matches!(child, JSXChild::Spread(_)) {
+        has_interp = true;
       } else if !matches!(child, JSXChild::Text(_)) {
         is_all_text_like = false
       }
@@ -475,7 +480,18 @@ fn process_text_like_expressions<'a>(
       ),
       JSXChild::Element(node) => Expression::JSXElement(node.take_in_box(&context.allocator)),
       JSXChild::Fragment(node) => Expression::JSXFragment(node.take_in_box(&context.allocator)),
-      JSXChild::Spread(node) => node.expression.take_in(&ast.allocator()),
+      JSXChild::Spread(node) => {
+        let spread = ArrayExpressionElement::new_spread_element(
+          node.span,
+          node.expression.take_in(&ast.allocator()),
+          ast,
+        );
+        let array = ArrayExpression::boxed(node.span, ArenaVec::from_value_in(spread, ast), ast);
+        // Preserve the enclosing scope for identifier rewriting. Otherwise
+        // a callback parameter can be mistaken for a v-for alias.
+        array.node_id.set(node.node_id.get());
+        Expression::ArrayExpression(array)
+      }
     });
   }
   values
