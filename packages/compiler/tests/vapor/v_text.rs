@@ -41,7 +41,7 @@ fn work_with_component() {
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   import { toDisplayString as _toDisplayString } from "vue";
   (() => {
-  	const _n0 = _createComponent(Comp, { textContent: () => _toDisplayString(foo) }, null, true);
+  	const _n0 = _createComponent(Comp, () => ({ textContent: _toDisplayString(foo) }), null, 1);
   	return _n0;
   })();
   "#)
@@ -61,7 +61,7 @@ fn should_preserve_constant_component_values() {
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
     const _n0 = _createComponent(Comp, { textContent: 1 });
-    const _n1 = _createComponent(Comp, { textContent: () => () => 1 });
+    const _n1 = _createComponent(Comp, () => ({ textContent: () => 1 }));
     return [_n0, _n1];
   })();
   "#)

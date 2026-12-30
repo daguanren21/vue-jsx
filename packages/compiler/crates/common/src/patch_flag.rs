@@ -178,6 +178,12 @@ pub enum VaporVForFlags {
    * The server wraps each template v-for row in a fragment range.
    */
   WrappedRows = 1 << 6,
+  /**
+   * v-for item block is a single component with no extra row operations or
+   * effects, so the component can reuse the ForBlock as its EffectScope and
+   * let the list handle teardown directly.
+   */
+  SharedScope = 1 << 7,
 }
 
 /**
@@ -232,6 +238,9 @@ pub enum VaporSlotFlags {
   // the enclosing boundary (unless ONCE), which renders its own fallback once
   // every root is invalid.
   Forwarded = 1 << 2,
+  // The slot props contain dynamic keys or spreads, so they are delivered via
+  // a factory that returns the merged props object.
+  DynamicProps = 1 << 3,
 }
 
 /**
@@ -244,10 +253,26 @@ pub enum VaporSlotStability {
 }
 
 /**
- * `isSingleRoot` of a component creation call for the single root of a slot
- * body (`1` / `true` marks the single root of a component template). See
- * resolveFallthroughOwner in runtime-vapor.
+ * Flags passed to component creation calls, shared between the compiler and
+ * the runtime. See `resolveFallthroughOwner` in runtime-vapor.
  */
-pub enum VaporSingleRoot {
-  SLOT = 2,
+#[allow(non_camel_case_types)]
+pub enum VaporComponentFlags {
+  // The component is the single root of its template.
+  SINGLE_ROOT = 1,
+  // The component is the single root of its template and renders next to a
+  // comment node.
+  WITH_COMMENTS = 1 << 1,
+  // The component is the single root of a slot body.
+  SLOT_SINGLE_ROOT = 1 << 2,
+  // The props are a dynamic-key source (spread / dynamic key), so the runtime
+  // has to rebind dynamic keys and read the hydration key list.
+  DYNAMIC_PROPS = 1 << 3,
+  // Runtime dynamic component only: render once.
+  ONCE = 1 << 4,
+  // Runtime dynamic component only: single root of a slot body.
+  SLOT_ROOT = 1 << 5,
+  // Runtime dynamic component only: namespace of the surrounding template.
+  NS_SVG = 1 << 6,
+  NS_MATHML = 1 << 7,
 }

@@ -455,7 +455,7 @@ fn component() {
   import { createIf as _createIf } from "vue";
   (() => {
   	const _n0 = _createIf(() => foo, () => {
-  		const _n2 = _createComponent(Comp, null, null, true);
+  		const _n2 = _createComponent(Comp, null, null, 1);
   		return _n2;
   	});
   	return _n0;

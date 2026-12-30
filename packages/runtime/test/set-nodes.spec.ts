@@ -128,7 +128,7 @@ test('a detached run of nodes renders on mount and updates in place', async () =
                 return li
               }),
             ),
-          true,
+          1,
         ) as any,
     ),
   ).mount(container)
@@ -157,7 +157,7 @@ test('a text run as a stable slot root renders and updates', async () => {
           Foo,
           null,
           () => setNodes(blank() as Node, 'a', () => x.value, 'b'),
-          true,
+          1,
         ) as any,
     ),
   ).mount(container)

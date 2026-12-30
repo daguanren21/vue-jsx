@@ -3,7 +3,7 @@
 // `vaporH` builds a block imperatively, so the nodes it returns have to take over the
 // server's instead of sitting beside them. Everything here is one shape of that.
 
-import { Fragment, createVaporApp, createVaporSSRApp, nextTick } from 'vue'
+import { Fragment, createVaporApp, createVaporSSRApp, nextTick, ref } from 'vue'
 import { expect, test } from 'vite-plus/test'
 import { vaporH as h } from '../src/h'
 import { defineVaporComponent } from '../src/vapor'
@@ -157,4 +157,114 @@ test('mounts and hydrates a thunk that returns several children', async () => {
 
   const { container } = await hydrate('<div><b>x</b><i>y</i></div>', render)
   expect(container.innerHTML).toBe('<div><b>x</b><i>y</i></div>')
+})
+
+test('updates a component prop passed in a props factory', async () => {
+  const label = ref('a')
+  const Box: any = defineVaporComponent((props: any) => h('div', () => ({ class: props.label })), {
+    props: ['label'],
+  })
+  const container = await mount(() => h(Box, () => ({ label: label.value })))
+  expect(container.innerHTML).toBe('<div class="a"></div>')
+  label.value = 'b'
+  await nextTick()
+  expect(container.innerHTML).toBe('<div class="b"></div>')
+})
+
+test('updates an element prop passed in a props factory', async () => {
+  const cls = ref('a')
+  const container = await mount(() => h('div', () => ({ class: cls.value }), 'x'))
+  expect(container.innerHTML).toBe('<div class="a">x</div>')
+  cls.value = 'b'
+  await nextTick()
+  expect(container.innerHTML).toBe('<div class="b">x</div>')
+})
+
+test('updates a component prop in a props factory under a computed key', async () => {
+  const name = 'label'
+  const label = ref('a')
+  const Box: any = defineVaporComponent((props: any) => h('div', () => ({ class: props.label })), {
+    props: ['label'],
+  })
+  const container = await mount(() => h(Box, () => ({ [name]: label.value })))
+  expect(container.innerHTML).toBe('<div class="a"></div>')
+  label.value = 'b'
+  await nextTick()
+  expect(container.innerHTML).toBe('<div class="b"></div>')
+})
+
+test('updates a component prop passed as a getter', async () => {
+  const label = ref('a')
+  const Box: any = defineVaporComponent((props: any) => h('div', () => ({ class: props.label })), {
+    props: ['label'],
+  })
+  const container = await mount(() => h(Box, { label: () => label.value }))
+  expect(container.innerHTML).toBe('<div class="a"></div>')
+  label.value = 'b'
+  await nextTick()
+  expect(container.innerHTML).toBe('<div class="b"></div>')
+})
+
+test('updates an element prop passed as a getter', async () => {
+  const cls = ref('a')
+  const container = await mount(() => h('div', { class: () => cls.value }, 'x'))
+  expect(container.innerHTML).toBe('<div class="a">x</div>')
+  cls.value = 'b'
+  await nextTick()
+  expect(container.innerHTML).toBe('<div class="b">x</div>')
+})
+
+test('updates a component prop passed as a getter under a computed key', async () => {
+  const name = 'label'
+  const label = ref('a')
+  const Box: any = defineVaporComponent((props: any) => h('div', () => ({ class: props.label })), {
+    props: ['label'],
+  })
+  const container = await mount(() => h(Box, { [name]: () => label.value }))
+  expect(container.innerHTML).toBe('<div class="a"></div>')
+  label.value = 'b'
+  await nextTick()
+  expect(container.innerHTML).toBe('<div class="b"></div>')
+})
+
+test('passes function props through a props factory as values', async () => {
+  const Box: any = defineVaporComponent(
+    (props: any) => h('div', () => ({ class: props.formatter('a') })),
+    { props: ['formatter'] },
+  )
+  const container = await mount(() =>
+    h(Box, () => ({ formatter: (value: string) => value.toUpperCase() })),
+  )
+  expect(container.innerHTML).toBe('<div class="A"></div>')
+})
+
+test('delivers event listeners in a plain props object without calling them', async () => {
+  let clicked = 0
+  const Box: any = defineVaporComponent(
+    (props: any) => h('button', { onClick: () => props.onClick() }),
+    { props: ['onClick'] },
+  )
+  const container = await mount(() => h(Box, { onClick: () => clicked++ }))
+  container.querySelector('button')!.click()
+  expect(clicked).toBe(1)
+})
+
+test('updates a component created with a dynamic-key props factory', async () => {
+  const key = ref('Ann')
+  const value = ref('raw')
+  const Box: any = defineVaporComponent(
+    (props: any) =>
+      h('div', () => ({
+        class: props.Ann ? `a:${props.Ann}` : props.Bob ? `b:${props.Bob}` : '',
+      })),
+    { props: ['Ann', 'Bob'] },
+  )
+  const container = await mount(() => h(Box, () => ({ [key.value]: value.value })))
+  expect(container.innerHTML).toBe('<div class="a:raw"></div>')
+  value.value = 'next'
+  await nextTick()
+  expect(container.innerHTML).toBe('<div class="a:next"></div>')
+  key.value = 'Bob'
+  await nextTick()
+  expect(container.innerHTML).toBe('<div class="b:next"></div>')
 })

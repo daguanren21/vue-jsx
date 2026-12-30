@@ -43,7 +43,7 @@ test('mounts a static Fragment inside an element', async () => {
           const i = template('<i>y</i>', 2)()
           return [b, i]
         },
-        true,
+        1,
       )
       return sec
     }),
@@ -70,7 +70,7 @@ test('mounts a static Fragment with a sibling after it', async () => {
           const i = template('<i>y</i>', 2)()
           return [b, i]
         },
-        true,
+        1,
       )
       return sec
     }),
@@ -88,7 +88,7 @@ test('mounts a Fragment with an expression child and updates it', async () => {
     defineVaporComponent(() => {
       const sec = template('<section>')()
       setInsertionState(sec as ParentNode)
-      createComponent(Fragment, null, () => setNodes(template(' ')(), () => name.value), true)
+      createComponent(Fragment, null, () => setNodes(template(' ')(), () => name.value), 1)
       return sec
     }),
   ).mount(el)
@@ -116,7 +116,7 @@ test('mounts a Fragment mixing static and dynamic children', async () => {
           const i = template('<i>y</i>', 2)()
           return [b, n, i]
         },
-        true,
+        1,
       )
       return sec
     }),
@@ -148,7 +148,7 @@ test('hydrates a static Fragment range', async () => {
           const _i = template('<i>y</i>', 2)()
           return [_b, _i]
         },
-        true,
+        1,
       )
       return sec
     }),
@@ -173,7 +173,7 @@ test('hydrates a Fragment with an expression child and updates it', async () => 
     defineVaporComponent(() => {
       const sec = template('<section>')()
       setInsertionState(sec as ParentNode)
-      createComponent(Fragment, null, () => setNodes(template(' ')(), () => name.value), true)
+      createComponent(Fragment, null, () => setNodes(template(' ')(), () => name.value), 1)
       return sec
     }),
   ).mount(container)
@@ -202,7 +202,7 @@ test('hydrates a Fragment with an expression child and a sibling after it', asyn
       const sec = template('<section><!><p>z', 1)()
       const anchor = child(sec as ParentNode)!
       setInsertionState(sec as ParentNode, anchor)
-      createComponent(Fragment, null, () => setNodes(template(' ')(), () => name.value), true)
+      createComponent(Fragment, null, () => setNodes(template(' ')(), () => name.value), 1)
       return sec
     }),
   ).mount(container)
@@ -235,7 +235,7 @@ test('hydrates a Fragment with a static sibling after it', async () => {
           const _i = template('<i>y</i>', 2)()
           return [_b, _i]
         },
-        true,
+        1,
       )
       return sec
     }),
@@ -254,7 +254,7 @@ test('mounts and hydrates a root-level Fragment', async () => {
         const i = template('<i>y</i>', 2)()
         return [b, i]
       },
-      true,
+      1,
     ) as any
 
   const el = document.createElement('div')
@@ -290,7 +290,7 @@ test('mounts and hydrates a Fragment with a text run', async () => {
           ' ',
           () => b.value,
         ),
-      true,
+      1,
     )
     return sec
   }
@@ -332,7 +332,7 @@ test('mounts and hydrates a Fragment mixing static and dynamic children', async 
         const i = template('<i>y</i>', 2)()
         return [b, n, i]
       },
-      true,
+      1,
     )
     return sec
   }
@@ -383,7 +383,7 @@ test('mounts and hydrates a Fragment with a multi-value text run among static si
         const last = template('<i>y</i>', 2)()
         return [first, run, last]
       },
-      true,
+      1,
     )
     return sec
   }
@@ -434,12 +434,12 @@ test('mounts and hydrates nested Fragments', async () => {
             const i = template('<i>y</i>', 2)()
             return [b, i]
           },
-          true,
+          1,
         )
         const p = template('<p>z</p>', 2)()
         return [inner, p]
       },
-      true,
+      1,
     )
     return sec
   }
@@ -486,7 +486,7 @@ test('mounts and hydrates a Fragment with a conditional child', async () => {
         )
         return [b, branch]
       },
-      true,
+      1,
     )
     return sec
   }
@@ -536,7 +536,7 @@ test('mounts and hydrates a Fragment with a mapped list child', async () => {
             return b
           }),
         ),
-      true,
+      1,
     )
     return sec
   }
@@ -593,7 +593,7 @@ test('mounts and hydrates a Fragment with a mapped list among static siblings', 
         const u = template('<u>z</u>', 2)()
         return [b, mapped, u]
       },
-      true,
+      1,
     )
     return sec
   }
@@ -644,7 +644,7 @@ test('mounts and hydrates sibling Fragments', async () => {
         const b = template('<b>x</b>', 2)()
         return b
       },
-      true,
+      1,
     )
     setInsertionState(sec as ParentNode, 1)
     createComponent(
@@ -654,7 +654,7 @@ test('mounts and hydrates sibling Fragments', async () => {
         const i = template('<i>y</i>', 2)()
         return i
       },
-      true,
+      1,
     )
     return sec
   }
@@ -685,7 +685,7 @@ test('mounts an empty Fragment', async () => {
     defineVaporComponent(() => {
       const sec = template('<section>')()
       setInsertionState(sec as ParentNode)
-      createComponent(Fragment, null, null, true)
+      createComponent(Fragment, null, null, 1)
       return sec
     }),
   ).mount(el)
@@ -702,7 +702,7 @@ test('hydrates an empty Fragment range', async () => {
     defineVaporComponent(() => {
       const sec = template('<section>')()
       setInsertionState(sec as ParentNode)
-      createComponent(Fragment, null, null, true)
+      createComponent(Fragment, null, null, 1)
       return sec
     }),
   ).mount(container)

@@ -22,7 +22,7 @@ fn basic() {
   		const _n0 = _t0();
   		_applyVShow(_n0, () => show);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n1;
   })();
   "#);
@@ -81,15 +81,16 @@ fn v_show_with_appear() {
   import { applyVShow as _applyVShow, template as _template } from "vue";
   const _t0 = _template("<h1>foo", 1);
   (() => {
+  	const _on_appear = () => {};
   	const _n1 = _createComponent(VaporTransition, {
   		appear: true,
-  		onAppear: () => {},
+  		onAppear: _on_appear,
   		persisted: true
   	}, () => {
   		const _n0 = _t0();
   		_applyVShow(_n0, () => show);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n1;
   })();
   "#);
@@ -115,7 +116,7 @@ fn work_with_v_if() {
   	const _n3 = _createComponent(VaporTransition, null, () => {
   		const _n0 = _createIf(() => show, _t0, 4);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n3;
   })();
   "#);
@@ -149,7 +150,7 @@ fn work_with_v_if_v_else() {
   			return _t2();
   		}, 14);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n9;
   })();
   "#);
@@ -185,7 +186,7 @@ fn work_with_condition_expression() {
   			return _t2();
   		}, 14);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n7;
   })();
   "#);
@@ -211,7 +212,7 @@ fn transition_work_with_dynamic_keyed_children() {
   	const _n3 = _createComponent(VaporTransition, null, () => {
   		const _n0 = _createKeyedFragment(() => foo, _t0);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n3;
   })();
   "#);
@@ -241,7 +242,7 @@ fn does_not_inject_persisted_when_v_if_owns_a_v_show_child() {
   			return _n2;
   		}, 4);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n3;
   })();
   "#);
@@ -319,7 +320,7 @@ fn transition_group_takes_the_namespace_of_its_wrapper() {
   );
   assert!(
     compile_group(&format!("<svg>{}</svg>", group("tag={t}", "")))
-      .contains("_setTagNs({ tag: () => t }, 1)")
+      .contains("_setTagNs(() => ({ tag: t }), 1)")
   );
   assert!(
     compile_group(&format!("<math>{}</math>", group(r#"tag="mrow""#, "")))

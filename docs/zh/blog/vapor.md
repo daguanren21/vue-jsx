@@ -123,18 +123,24 @@ ref——然后观察模板字符串和 effect 列表怎么变。
 `_renderEffect(() => _setProp(_n0, 'id', id.value))`。你组件里的 effect 执行
 setter——把值推进 DOM。
 
-组件 props 恰好相反：它们变成 getter。
+组件 props 恰好相反：它们变成 props 工厂函数。
 
 ```js
-const _n0 = _createComponent(Comp, {
-  prop: () => ok.value,
-  static: 'x',
-})
+const _n0 = _createComponent(
+  Comp,
+  () => ({
+    prop: ok.value,
+    static: 'x',
+  }),
+  null,
+  1,
+)
 ```
 
-动态 prop 值以 getter 函数的形式传入，静态值原样传递。求值被推迟到子组件
-内部：子组件自己的 effect 调用这些 getter，自己追踪依赖，自己更新自己。
-父组件不推送更新——子组件按需拉取。
+含动态值的 props 会包成一个返回 props 对象的工厂函数；全静态的 props 则
+直接传普通对象，不创建任何 effect。求值被推迟到子组件内部：子组件自己的
+props effect 调用这个工厂函数，自己追踪依赖，自己更新自己。父组件不推送
+更新——子组件按需拉取。
 
 ## 为什么说是「函数式编程」
 

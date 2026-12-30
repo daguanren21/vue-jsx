@@ -17,7 +17,6 @@ pub fn gen_set_template_ref<'a>(
     element,
     value,
     ref_for,
-    effect,
     ..
   } = oper;
 
@@ -26,7 +25,7 @@ pub fn gen_set_template_ref<'a>(
 
   // A static ref outside v-for never changes: lower it to the stateless helper
   // and skip the shared setter entirely.
-  if !effect && !ref_for && matches!(&value, Expression::StringLiteral(_)) {
+  if !ref_for && matches!(&value, Expression::StringLiteral(_)) {
     let mut arguments = ArenaVec::new_in(ast);
     arguments.push(element_ident.into());
     arguments.push(gen_expression(value, context, None, false).into());

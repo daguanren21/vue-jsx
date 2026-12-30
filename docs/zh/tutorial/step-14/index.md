@@ -55,18 +55,39 @@ h(Fragment, null, [() => h('El' + props.type)])
 
 ### 动态 props
 
-对于动态 prop，也需要传入函数：
+对于动态 prop，可以在普通 props 对象里用 getter 函数包裹每个值：
 
 ```tsx
 h('div', { id: () => props.id })
 ```
 
-### 合并 props
-
-如果需要合并多个属性对象，可以通过 `$:` 传入一个数组，并使用函数包裹每个对象。
+也可以传入一个 props **工厂函数**：返回整份 props 对象的函数。运行时会重新求值该工厂函数，因此返回的对象里可以使用计算属性名或展开语法，props 的 key 集合也可以随更新变化：
 
 ```tsx
-h('div', { $: [() => ({ id: props.id }), () => attrs] })
+h('div', () => ({ id: props.id }))
+h(Comp, () => ({ [name.value]: value.value }))
+```
+
+普通 props 对象里的函数值会被当作 getter 处理（事件监听器如 `onClick` 除外）。如果想传入函数作为 prop 的值，请使用工厂函数形式：
+
+```tsx
+h(Box, () => ({ formatter: (value: string) => value.toUpperCase() }))
+```
+
+### 合并 props
+
+如果需要合并多个属性对象，可以在 props 工厂函数里返回合并后的对象：
+
+```tsx
+import { mergeProps } from 'vue'
+
+h('div', () => mergeProps({ id: props.id }, attrs))
+```
+
+在工厂函数里直接使用对象展开也可以：
+
+```tsx
+h('div', () => ({ id: props.id, ...attrs }))
 ```
 
 ### ref prop
@@ -84,8 +105,8 @@ h('div', { ref: (el) => (divRef.value = el) })
 `children` 可以是单个子节点，也可以是由多个子节点组成的数组：
 
 ```tsx
-h(div, null, 'hello')
-h(div, null, ['hello', () => world])
+h('div', null, 'hello')
+h('div', null, ['hello', () => world])
 ```
 
 ::: warning
@@ -118,7 +139,7 @@ h(Comp, null, {
 你可以把它理解成：
 
 - 静态值：直接传
-- 动态值：用函数传
+- 动态值：用 getter 函数传，或者用工厂函数返回整份 props 对象
 
 ## 什么时候使用 `h()`？
 

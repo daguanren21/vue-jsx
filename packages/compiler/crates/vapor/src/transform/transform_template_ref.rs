@@ -26,11 +26,10 @@ pub unsafe fn transform_template_ref<'a>(
     }
     let id = context.reference(&mut context_block.dynamic);
     let is_operation = context.is_operation(vec![&value]);
-    let effect = !is_operation;
     let ref_for = *context.in_v_for.borrow() != 0;
     // A static ref with no v-for membership never changes, so it can use the
     // lightweight setStaticTemplateRef path and skip the shared setter.
-    let is_static = !effect && !ref_for && matches!(&value, Expression::StringLiteral(_));
+    let is_static = !ref_for && matches!(&value, Expression::StringLiteral(_));
     if !is_static {
       context.ir.borrow_mut().has_template_ref = true;
     }
@@ -43,7 +42,6 @@ pub unsafe fn transform_template_ref<'a>(
         element: id,
         value,
         ref_for,
-        effect,
       }),
       None,
       None,

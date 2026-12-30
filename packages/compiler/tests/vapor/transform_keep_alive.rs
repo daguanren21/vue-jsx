@@ -31,7 +31,7 @@ fn propagates_component_root_to_keep_alive_component_child() {
   )
   .code;
 
-  assert!(code.contains(r#"_createComponent(Child, { class: () => cls }, null, true)"#));
+  assert!(code.contains(r#"_createComponent(Child, () => ({ class: cls }), null, 1)"#));
 }
 
 #[test]
@@ -45,8 +45,8 @@ fn propagates_component_root_into_keep_alive_if_branches() {
   )
   .code;
 
-  assert!(code.contains(r#"_createComponent(A, null, null, true)"#));
-  assert!(code.contains(r#"_createComponent(B, null, null, true)"#));
+  assert!(code.contains(r#"_createComponent(A, null, null, 1)"#));
+  assert!(code.contains(r#"_createComponent(B, null, null, 1)"#));
 }
 
 // upstream: `should pass its attrs to the child of a non-root KeepAlive`. The

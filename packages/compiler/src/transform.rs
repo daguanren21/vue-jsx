@@ -384,6 +384,46 @@ impl<'a> Transform<'a> {
       statements.extend(template_statements);
     }
 
+    for (index, names) in self
+      .options
+      .vapor_dynamic_prop_names
+      .take()
+      .into_iter()
+      .enumerate()
+    {
+      statements.push(Statement::VariableDeclaration(VariableDeclaration::boxed(
+        SPAN,
+        VariableDeclarationKind::Const,
+        ArenaVec::from_value_in(
+          VariableDeclarator::new(
+            SPAN,
+            BindingPattern::new_binding_identifier(
+              SPAN,
+              Str::from_str_in(&format!("_k{index}"), ast),
+              ast,
+            ),
+            None,
+            Some(Expression::new_array_expression(
+              SPAN,
+              ArenaVec::from_iter_in(
+                names.into_iter().map(|name| {
+                  Expression::new_string_literal(SPAN, Str::from_str_in(&name, ast), None, ast)
+                    .into()
+                }),
+                ast,
+              ),
+              ast,
+            )),
+            false,
+            ast,
+          ),
+          ast,
+        ),
+        false,
+        ast,
+      )));
+    }
+
     for (i, exp) in self.options.hoists.borrow_mut().drain(..).enumerate() {
       statements.push(Statement::VariableDeclaration(VariableDeclaration::boxed(
         SPAN,

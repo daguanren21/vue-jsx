@@ -241,7 +241,7 @@ fn component() {
   			return _n4;
   		}, 1);
   		return _n1;
-  	}), true);
+  	}), 1);
   	_withVaporDirectives(_n0, [[_directive_test]]);
   	return _n0;
   })();

@@ -19,7 +19,7 @@ fn implicit_default_slot() {
   import { template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   (() => {
-  	const _n1 = _createComponent(Comp, null, _t0, true);
+  	const _n1 = _createComponent(Comp, null, _t0, 1);
   	return _n1;
   })();
   "#);
@@ -43,7 +43,7 @@ fn on_component_default_slot() {
   	const _n1 = _createComponent(Comp, null, (scope) => {
   		const _n0 = _setNodes(_t0(), () => scope.foo + bar);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n1;
   })();
   "#);
@@ -69,7 +69,7 @@ fn on_component_named_slot() {
   	const _n2 = _createComponent(Comp, null, { named: (_slotProps0) => {
   		const _n0 = _setNodes(_t0(), () => ({ foo: _slotProps0.foo }), () => ({ foo: _slotProps0.foo }));
   		return _n0;
-  	} }, true);
+  	} }, 1);
   	return _n2;
   })();
   "#);
@@ -102,10 +102,10 @@ fn on_component_named_slot_multiple() {
   	const _n5 = _createComponent(Comp, null, {
   		left: _t0,
   		right: () => {
-  			const _n3 = _createComponent(Comp, null, { left: _t0 }, 2);
+  			const _n3 = _createComponent(Comp, null, { left: _t0 }, 4);
   			return _n3;
   		}
-  	}, true);
+  	}, 1);
   	return _n5;
   })();
   "#);
@@ -133,7 +133,7 @@ fn on_component_dynamically_named_slot() {
   			const _n0 = _setNodes(_t0(), () => _slotProps0.foo + bar);
   			return _n0;
   		})
-  	}]) }, true);
+  	}]) }, 1);
   	return _n1;
   })();
   "#);
@@ -163,10 +163,10 @@ fn nested_component_should_not_inherit_parent_slots() {
   			return [];
   		}),
   		default: () => {
-  			const _n1 = _createComponent(Bar, null, null, 2);
+  			const _n1 = _createComponent(Bar, null, null, 4);
   			return _n1;
   		}
-  	}, true);
+  	}, 1);
   	return _n2;
   })();
   "#);
@@ -190,7 +190,7 @@ fn slot_prop_alias_uses_original_key() {
   	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
   		const _n0 = _setNodes(_t0(), () => _slotProps0.msg);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n2;
   })();
   "#);
@@ -214,7 +214,7 @@ fn slot_prop_nested_destructuring() {
   	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
   		const _n0 = _setNodes(_t0(), () => _slotProps0.foo.bar);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n2;
   })();
   "#);
@@ -238,7 +238,7 @@ fn slot_prop_computed_key_destructuring() {
   	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
   		const _n0 = _setNodes(_t0(), () => ({ val: _slotProps0[key.value] }));
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n2;
   })();
   "#);
@@ -262,7 +262,7 @@ fn slot_prop_rest_destructuring() {
   	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
   		const _n0 = _setNodes(_t0(), () => _getRestElement(_slotProps0, ["foo"]).bar);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n2;
   })();
   "#);
@@ -286,7 +286,7 @@ fn slot_prop_array_rest_destructuring() {
   	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
   		const _n0 = _setNodes(_t0(), () => _slotProps0.arr.slice(1)[0]);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n2;
   })();
   "#);
@@ -310,7 +310,7 @@ fn slot_prop_rest_with_computed_keys_preserved() {
   	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
   		const _n0 = _setNodes(_t0(), () => _slotProps0.foo + _getRestElement(_slotProps0, ["foo", key]).other);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n2;
   })();
   "#);
@@ -334,7 +334,7 @@ fn slot_prop_assignment() {
   	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
   		const _n0 = _setNodes(_t0(), () => _slotProps0.foo++, () => _slotProps0.bar.value = 1);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n2;
   })();
   "#);
@@ -366,7 +366,7 @@ fn named_slots_with_implicit_default_slot() {
   			const _n3 = _t2();
   			return [_n2, _n3];
   		}
-  	}, true);
+  	}, 1);
   	return _n4;
   })();
   "#);
@@ -398,7 +398,7 @@ fn named_slots_with_comment() {
   			const _n3 = _t1();
   			return [_n2, _n3];
   		}
-  	}, true);
+  	}, 1);
   	return _n4;
   })();
   "#);
@@ -433,7 +433,7 @@ fn nested_slots_scoping() {
   		});
   		const _n2 = _setNodes(_t0(), () => _slotProps0.foo + bar + baz);
   		return [_n1, _n2];
-  	}, true);
+  	}, 1);
   	return _n4;
   })();
   "#);
@@ -463,7 +463,7 @@ fn dynamic_slots_name() {
   			const _n0 = _setNodes(_t0(), () => foo);
   			return _n0;
   		})
-  	}]) }, true);
+  	}]) }, 1);
   	return _n2;
   })();
   "#);
@@ -489,7 +489,7 @@ fn dynamic_slots_name_with_v_for() {
   	const _n2 = _createComponent(Comp, null, { $: [_createForSlots(() => list, (_for_item0) => (_slotProps0) => {
   		const _n0 = _setNodes(_t0(), () => _slotProps0.bar);
   		return _n0;
-  	}, (_for_raw_item0) => _for_raw_item0)] }, true);
+  	}, (_for_raw_item0) => _for_raw_item0)] }, 1);
   	return _n2;
   })();
   "#);
@@ -512,11 +512,11 @@ fn slot_props_resolve_inside_an_element_expression() {
   (() => {
   	const _n1 = _createComponent(Comp, null, (_slotProps0) => {
   		const _n0 = _setNodes(_t0(), () => (() => {
-  			const _n0 = _createComponent(_slotProps0.Foo, null, null, true);
+  			const _n0 = _createComponent(_slotProps0.Foo, null, null, 1);
   			return _n0;
   		})());
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n1;
   })();
   "#);
@@ -538,11 +538,11 @@ fn slot_props_resolve_inside_an_element_expression() {
   		const _n0 = _t0();
   		const _x0 = _child(_n0, true);
   		_setNodes(_x0, () => (() => {
-  			const _n0 = _createComponent(_slotProps0.Foo, null, null, true);
+  			const _n0 = _createComponent(_slotProps0.Foo, null, null, 1);
   			return _n0;
   		})());
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n1;
   })();
   "#);
@@ -582,7 +582,7 @@ fn dynamic_slots_name_with_keyed_v_for() {
   	const _n2 = _createComponent(Comp, null, { $: [_createForSlots(() => list, (_for_item0) => () => {
   		const _n0 = _setNodes(_t0(), () => _for_item0.value.label);
   		return _n0;
-  	}, (_for_raw_item0) => _for_raw_item0.name, (_for_raw_item0) => _for_raw_item0.id)] }, true);
+  	}, (_for_raw_item0) => _for_raw_item0.name, (_for_raw_item0) => _for_raw_item0.id)] }, 1);
   	return _n2;
   })();
   "#);
@@ -753,7 +753,7 @@ fn dynamic_slots_name_with_v_if_and_v_else_if() {
   			const _n6 = _t3();
   			return _n6;
   		})
-  	}]) }, true);
+  	}]) }, 1);
   	return _n8;
   })();
   "#);
@@ -777,7 +777,7 @@ fn quote_slot_name() {
   (() => {
   	const _n1 = _createComponent(Comp, null, { "nav-bar-title-before": _markNonStableSlot(() => {
   		return [];
-  	}) }, true);
+  	}) }, 1);
   	return _n1;
   })();
   "#);
@@ -797,9 +797,9 @@ fn nested_component_slot() {
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
   	const _n1 = _createComponent(A, null, () => {
-  		const _n0 = _createComponent(B, null, null, 2);
+  		const _n0 = _createComponent(B, null, null, 4);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n1;
   })();
   "#);
@@ -823,7 +823,7 @@ fn marks_root_v_if_slot_content_as_slot_root() {
   	const _n3 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createIf(() => show, _t0, 4);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n3;
   })();
   "#);
@@ -850,7 +850,7 @@ fn does_not_mark_non_root_v_if_slot_content_as_slot_root() {
   		_setInsertionState(_n3);
   		const _n0 = _createIf(() => show, _t0);
   		return _n3;
-  	}, true);
+  	}, 1);
   	return _n4;
   })();
   "#);
@@ -876,7 +876,7 @@ fn static_root_sibling_keeps_slot_content_stable() {
   		const _n0 = _t0();
   		const _n1 = _createIf(() => show, _t1);
   		return [_n0, _n1];
-  	}, true);
+  	}, 1);
   	return _n4;
   })();
   "#);
@@ -897,9 +897,9 @@ fn static_component_root_sibling_keeps_slot_content_stable() {
   (() => {
   	const _n2 = _createComponent(Comp, null, () => {
   		const _n0 = _createComponent(Foo);
-  		const _n1 = _createComponent(Component, { is: () => view });
+  		const _n1 = _createComponent(Component, () => ({ is: view }));
   		return [_n0, _n1];
-  	}, true);
+  	}, 1);
   	return _n2;
   })();
   "#);
@@ -928,7 +928,7 @@ fn all_dynamic_root_slot_content_is_non_stable() {
   		}, void 0, 40);
   		const _n3 = _createIf(() => ok, _t1, 4);
   		return [_n0, _n3];
-  	}), true);
+  	}), 1);
   	return _n6;
   })();
   "#);
@@ -957,7 +957,7 @@ fn root_v_for_with_root_v_if_slot_content_is_non_stable() {
   		}, void 0, 40);
   		const _n3 = _createIf(() => ok, _t1, 4);
   		return [_n0, _n3];
-  	}), true);
+  	}), 1);
   	return _n6;
   })();
   "#);
@@ -981,7 +981,7 @@ fn comment_with_dynamic_root_slot_content_is_non_stable() {
   	const _n3 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createIf(() => show, _t0, 4);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n3;
   })();
   "#);
@@ -1008,7 +1008,7 @@ fn forwarded_root_slot_outlet_fallback_tracks_root_validity() {
   			return _n1;
   		}, 4);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n4;
   })();
   "#);
@@ -1031,7 +1031,7 @@ fn slot_tag_only() {
   	const _n1 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createSlot("default", null, null, 4);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n1;
   })();
   "#);
@@ -1118,7 +1118,7 @@ fn root_slot_outlet_with_stable_sibling_does_not_notify_parent() {
   		const _n0 = _createSlot();
   		const _n1 = _t0();
   		return [_n0, _n1];
-  	}, true);
+  	}, 1);
   	return _n2;
   })();
   "#)
@@ -1169,7 +1169,7 @@ fn root_slot_outlet_with_stable_sibling_in_forwarded_fallback_does_not_notify_pa
   			return [_n1, _n2];
   		}, 4);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n3;
   })();
   "#)
@@ -1187,20 +1187,23 @@ fn root_slot_outlet_with_dynamic_key_tracks_keyed_fragment_and_outlet() {
   .code;
 
   // the key is also a slot prop, like vdom
-  assert!(code.contains("_createSlot(\"default\", _createSlotProps({ key: () => key }), null, 4)"));
+  assert!(
+    code.contains("_createSlot(\"default\", () => ({ key }), null, 4)"),
+    "{code}"
+  );
   assert!(code.contains("_createKeyedFragment(() => key"));
 
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { createKeyedFragment as _createKeyedFragment, createSlot as _createSlot, createSlotProps as _createSlotProps, markNonStableSlot as _markNonStableSlot } from "vue";
+  import { createKeyedFragment as _createKeyedFragment, createSlot as _createSlot, markNonStableSlot as _markNonStableSlot } from "vue";
   (() => {
   	const _n3 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createKeyedFragment(() => key, () => {
-  			const _n2 = _createSlot("default", _createSlotProps({ key: () => key }), null, 4);
+  			const _n2 = _createSlot("default", () => ({ key }), null, 4);
   			return _n2;
   		}, true);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n3;
   })();
   "#);
@@ -1232,7 +1235,7 @@ fn keyed_slot_block_with_stable_sibling_does_not_track_slot_boundary() {
   			return [_n2, _n3];
   		});
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n4;
   })();
   "#);
@@ -1258,7 +1261,7 @@ fn slot_tag_with_v_if() {
   			return _n2;
   		}, 4);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n3;
   })();
   "#);
@@ -1284,7 +1287,7 @@ fn slot_tag_with_v_for() {
   			return _n2;
   		}, void 0, 48);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n3;
   })();
   "#);
@@ -1307,7 +1310,7 @@ fn slot_tag_with_template() {
   	const _n2 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createSlot("default", null, null, 4);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n2;
   })();
   "#);
@@ -1331,9 +1334,9 @@ fn slot_tag_with_nested_component() {
   		const _n1 = _createComponent(Comp, null, _markNonStableSlot(() => {
   			const _n0 = _createSlot("default", null, null, 4);
   			return _n0;
-  		}), 2);
+  		}), 4);
   		return _n1;
-  	}, true);
+  	}, 1);
   	return _n2;
   })();
   "#);
@@ -1359,7 +1362,7 @@ fn default_slot_with_v_if_directive() {
   		fn: _s || (_s = () => {
   			return [];
   		})
-  	} : undefined]) }, true);
+  	} : undefined]) }, 1);
   	return _n1;
   })();
   "#);
@@ -1383,7 +1386,7 @@ fn default_slot_with_v_for_directive() {
   	const _n2 = _createComponent(Comp, null, { $: [_createForSlots(() => list, (_for_item0) => () => {
   		const _n0 = _setNodes(_t0(), () => _for_item0.value);
   		return _n0;
-  	}, (_for_raw_item0) => "default")] }, true);
+  	}, (_for_raw_item0) => "default")] }, 1);
   	return _n2;
   })();
   "#);
@@ -1408,7 +1411,7 @@ fn slot_with_only_static_elements_is_stable() {
   import { template as _template } from "vue";
   const _t0 = _template("<div>static content", 2);
   (() => {
-  	const _n2 = _createComponent(Comp, null, _t0, true);
+  	const _n2 = _createComponent(Comp, null, _t0, 1);
   	return _n2;
   })();
   "#);
@@ -1432,9 +1435,9 @@ fn slot_with_component_is_stable() {
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
   	const _n2 = _createComponent(Comp, null, () => {
-  		const _n0 = _createComponent(ChildComp, null, null, 2);
+  		const _n0 = _createComponent(ChildComp, null, null, 4);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n2;
   })();
   "#);
@@ -1461,7 +1464,7 @@ fn slot_with_slot_outlet_is_non_stable() {
   	const _n2 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createSlot("default", null, null, 4);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n2;
   })();
   "#);
@@ -1483,16 +1486,16 @@ fn dynamic_slot_source_with_slot_outlet_keeps_dynamic_slot_function() {
   .code;
   assert!(code.contains("_createForSlots"));
   assert_snapshot!(code, @r#"
-import { createComponent as _createComponent } from "/vue-jsx/vapor";
-import { createForSlots as _createForSlots, createSlot as _createSlot } from "vue";
-(() => {
-	const _n2 = _createComponent(Comp, null, { $: [_createForSlots(() => slots, (_for_item0, _for_key0) => () => {
-		const _n0 = _createSlot(() => _for_key0.value, null, null, 4);
-		return _n0;
-	}, (_for_raw_item0, _for_raw_key0) => _for_raw_key0)] }, true);
-	return _n2;
-})();
-"#);
+  import { createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { createForSlots as _createForSlots, createSlot as _createSlot } from "vue";
+  (() => {
+  	const _n2 = _createComponent(Comp, null, { $: [_createForSlots(() => slots, (_for_item0, _for_key0) => () => {
+  		const _n0 = _createSlot(() => _for_key0.value, null, null, 4);
+  		return _n0;
+  	}, (_for_raw_item0, _for_raw_key0) => _for_raw_key0)] }, 1);
+  	return _n2;
+  })();
+  "#);
 }
 
 #[test]
@@ -1524,7 +1527,7 @@ fn slot_with_component_inside_v_if_is_non_stable() {
   			return _n3;
   		}, 4);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n5;
   })();
   "#);
@@ -1559,7 +1562,7 @@ fn slot_with_component_inside_v_for_is_non_stable() {
   			return _n3;
   		}, void 0, 40);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n5;
   })();
   "#);
@@ -1602,7 +1605,7 @@ fn slot_with_nested_v_if_containing_component_is_non_stable() {
   			return _n6;
   		}, 4);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n8;
   })();
   "#);
@@ -1630,7 +1633,7 @@ fn slot_with_only_text_interpolation_is_stable() {
   	const _n2 = _createComponent(Comp, null, () => {
   		const _n0 = _setNodes(_t0(), () => message);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n2;
   })();
   "#);
@@ -1663,7 +1666,7 @@ fn slot_with_v_if_but_no_component_is_non_stable() {
   			return _t1();
   		}, 14);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n7;
   })();
   "#);
@@ -1696,7 +1699,7 @@ fn slot_with_v_for_but_no_component_is_none_stable() {
   			return _n2;
   		}, void 0, 40);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n4;
   })();
   "#);
@@ -1723,7 +1726,7 @@ fn slot_with_custom_element_is_stable() {
   	const _n2 = _createComponent(Comp, null, () => {
   		const _n0 = _createCustomElement("my-element");
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n2;
   })();
   "#);
@@ -1759,7 +1762,7 @@ fn slot_with_dynamic_root_and_stable_sibling_is_stable() {
   		}, void 0, 8);
   		const _n3 = _t1();
   		return [_n0, _n3];
-  	}, true);
+  	}, 1);
   	return _n5;
   })();
   "#);
@@ -1794,7 +1797,7 @@ fn slot_with_custom_element_inside_v_if_is_non_stable() {
   			return _n3;
   		}, 4);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n5;
   })();
   "#);
@@ -1916,7 +1919,7 @@ fn array_args() {
   			const _n0 = _setNodes(_t0(), () => foo);
   			return _n0;
   		})
-  	}]) }, true);
+  	}]) }, 1);
   	return _n1;
   })();
   "#);
@@ -1948,7 +1951,7 @@ fn array_args_with_template() {
   			const _n0 = _setNodes(_t0(), () => foo);
   			return _n0;
   		})
-  	}]) }, true);
+  	}]) }, 1);
   	return _n2;
   })();
   "#);
@@ -1974,7 +1977,7 @@ fn array_args_with_arg() {
   	const _n1 = _createComponent(Comp, null, { foo: (foo) => {
   		const _n0 = _setNodes(_t0(), () => foo);
   		return _n0;
-  	} }, true);
+  	} }, 1);
   	return _n1;
   })();
   "#);
@@ -2001,7 +2004,7 @@ fn slot_prop_destructuring_with_default_value() {
   	const _n2 = _createComponent(Comp, null, (_slotProps0) => {
   		const _n0 = _setNodes(_t0(), () => _getDefaultValue(_slotProps0.foo, () => 1));
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n2;
   })();
   "#);
@@ -2160,7 +2163,7 @@ fn conditional_slot_beside_a_static_slot() {
   				return _n0;
   			})
   		} : undefined])
-  	}, true);
+  	}, 1);
   	return _n4;
   })();
   "#);
@@ -2192,7 +2195,7 @@ fn static_slot_before_a_conditional_slot() {
   				return _n2;
   			})
   		} : undefined])
-  	}, true);
+  	}, 1);
   	return _n4;
   })();
   "#);
@@ -2220,7 +2223,7 @@ fn loop_slot_beside_a_static_slot() {
   			const _n0 = _t0();
   			return _n0;
   		}, (_for_raw_item0) => _for_raw_item0)]
-  	}, true);
+  	}, 1);
   	return _n4;
   })();
   "#);
@@ -2254,7 +2257,7 @@ fn conditional_slot_beside_a_plain_template() {
   				return _n0;
   			})
   		} : undefined])
-  	}, true);
+  	}, 1);
   	return _n3;
   })();
   "#);
@@ -2305,16 +2308,16 @@ fn marks_the_single_root_of_a_slot_body() {
     .code
   };
   // a component's default slot body
-  assert!(code("<Comp><Foo /></Comp>").contains("_createComponent(Foo, null, null, 2)"));
+  assert!(code("<Comp><Foo /></Comp>").contains("_createComponent(Foo, null, null, 4)"));
   // the body of a named slot template
   assert!(
     code("<Comp><template v-slot:a><Foo /></template></Comp>")
-      .contains("_createComponent(Foo, null, null, 2)")
+      .contains("_createComponent(Foo, null, null, 4)")
   );
   // a complete v-if chain counts as one child
   assert_eq!(
     code("<Comp><Foo v-if={ok} /><Bar v-else /></Comp>")
-      .matches("null, null, 2)")
+      .matches("null, null, 4)")
       .count(),
     2
   );
@@ -2326,7 +2329,7 @@ fn marks_the_single_root_of_a_slot_body() {
     "<Comp><div><Foo /></div></Comp>",
     "<Comp><slot><Foo /></slot></Comp>",
   ] {
-    assert!(!code(src).contains("null, null, 2)"), "{src}");
+    assert!(!code(src).contains("null, null, 4)"), "{src}");
   }
   // Transition and KeepAlive pass the attrs they inherit on to their child,
   // which stays the component template root (single root wins over SLOT)
@@ -2337,9 +2340,9 @@ fn marks_the_single_root_of_a_slot_body() {
       out.contains(&format!("_createComponent({host}, null, () => {{")),
       "{out}"
     );
-    assert!(out.contains("}, 2)"), "{out}");
+    assert!(out.contains("}, 4)"), "{out}");
     assert!(
-      out.contains("_createComponent(Foo, null, null, true)"),
+      out.contains("_createComponent(Foo, null, null, 1)"),
       "{out}"
     );
   }
@@ -2405,7 +2408,7 @@ fn passes_bare_template_factory_for_pure_static_blocks_and_guards_slot_edge_case
     out.contains("const _t0 = _template(\"<span>child\""),
     "{out}"
   );
-  assert!(out.contains("label: () => t0.label"), "{out}");
+  assert!(out.contains("label: t0.label"), "{out}");
   assert!(out.contains("detail: _t0"), "{out}");
 }
 
@@ -2436,7 +2439,7 @@ fn skips_mark_non_stable_slot_for_built_in_component_slots() {
   // Pure static built-in slot still passes bare template factory
   let out = code("<Transition><div>hi</div></Transition>");
   assert!(
-    out.contains("_createComponent(Transition, null, _t0, true)"),
+    out.contains("_createComponent(Transition, null, _t0, 1)"),
     "{out}"
   );
   // User component non-stable slot still emits markNonStableSlot

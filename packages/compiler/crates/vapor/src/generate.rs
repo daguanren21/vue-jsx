@@ -25,8 +25,11 @@ use oxc_ast::ast::{
   FunctionBody, Statement, Str, StringLiteral, VariableDeclaration, VariableDeclarationKind,
   VariableDeclarator,
 };
-use rustc_hash::FxHashMap as HashMap;
-use std::{cell::RefCell, mem};
+use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
+use std::{
+  cell::{Cell, RefCell},
+  mem,
+};
 
 use common::{options::TransformOptions, text::to_valid_asset_id};
 use oxc_ast::builder::AstBuilder;
@@ -48,6 +51,8 @@ pub struct CodegenContext<'a> {
   pub in_slot_block: RefCell<bool>,
   pub ast: &'a AstBuilder<'a>,
   slot_index: RefCell<usize>,
+  generated_local_names: RefCell<HashSet<String>>,
+  next_local_id: Cell<usize>,
 }
 
 impl<'a> CodegenContext<'a> {
@@ -66,7 +71,35 @@ impl<'a> CodegenContext<'a> {
       ir,
       ast: context.ast,
       slot_index: RefCell::new(0),
+      generated_local_names: RefCell::new(HashSet::default()),
+      next_local_id: Cell::new(1),
     }
+  }
+
+  pub fn get_unique_local_name(&self, base: &str) -> String {
+    let mut generated = self.generated_local_names.borrow_mut();
+    let mut name = base.to_string();
+    if generated.insert(name.clone()) {
+      return name;
+    }
+    loop {
+      let id = self.next_local_id.get();
+      self.next_local_id.set(id + 1);
+      name = format!("{base}{id}");
+      if generated.insert(name.clone()) {
+        return name;
+      }
+    }
+  }
+
+  pub fn register_dynamic_prop_names(&self, names: Vec<String>) -> String {
+    let mut list = self.options.vapor_dynamic_prop_names.borrow_mut();
+    if let Some(index) = list.iter().position(|existing| *existing == names) {
+      return format!("_k{index}");
+    }
+    let index = list.len();
+    list.push(names);
+    format!("_k{index}")
   }
 
   pub fn with_id<T, V: Into<Option<Expression<'a>>>>(
