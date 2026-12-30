@@ -46,13 +46,18 @@ pub unsafe fn transform_text<'a>(
     return None;
   }
 
+  let node_span = node.span();
   Some(Box::new(move || {
     let children = match unsafe { &mut *context_node } {
       JSXChild::Element(node) => &mut node.children,
       JSXChild::Fragment(node) => &mut node.children,
       _ => unreachable!(),
     };
-    let has_text = children.iter().any(|child| is_text_like(child));
+    let has_text = context
+      .children_state
+      .borrow()
+      .get(&node_span)
+      .is_some_and(|state| state.has_text_like);
 
     // if this is a plain element with a single text child, leave it
     // as-is since the runtime has dedicated fast path for this by directly

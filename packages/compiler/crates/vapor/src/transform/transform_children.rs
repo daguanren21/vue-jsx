@@ -168,9 +168,12 @@ pub unsafe fn transform_children<'a>(
     let mut child_ns = 0;
     let mut next_is_interpolation = false;
     let is_text_child = matches!(&child, JSXChild::Text(_));
-    let (is_option, option_has_element_child) = if let JSXChild::Element(element) = &*child {
+    let (is_option, option_has_element_child) = if let JSXChild::Element(element) = &*child
+      && get_tag_name(element, context.options) == "option"
+      && !option_has_custom_directive(element)
+    {
       (
-        get_tag_name(element, context.options) == "option" && !option_has_custom_directive(element),
+        true,
         element
           .children
           .iter()

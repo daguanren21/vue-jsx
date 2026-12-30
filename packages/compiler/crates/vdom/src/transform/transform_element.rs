@@ -162,9 +162,11 @@ pub unsafe fn transform_element<'a>(
 
       if context.options.optimize
         && (is_fragment || !should_build_as_slots)
-        && children
-          .iter()
-          .any(|child| matches!(child, JSXChild::Spread(_)))
+        && context
+          .children_state
+          .borrow()
+          .get(&node_span)
+          .is_some_and(|state| state.has_spread)
       {
         // Spliced VNodes are not necessarily tracked by the current block.
         // Isolate this list and let Vue diff its actual children on updates.
