@@ -210,7 +210,7 @@ fn should_not_escape_quotes_in_component_slot_text() {
   import { template as _template } from "vue";
   const _t0 = _template("Howdy y'all", 2);
   (() => {
-  	const _n1 = _createComponent(Comp, null, _t0, true);
+  	const _n1 = _createComponent(Comp, null, _t0, 1);
   	return _n1;
   })();
   "#);
@@ -551,7 +551,7 @@ fn slot_interpolation() {
   import { createComponent as _createComponent, normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
   import { createDynamicSlots as _createDynamicSlots } from "vue";
   (() => {
-  	const _n0 = _createComponent(Comp, null, { $: _createDynamicSlots([() => _normalizeVaporSlots(Hello)]) }, true);
+  	const _n0 = _createComponent(Comp, null, { $: _createDynamicSlots([() => _normalizeVaporSlots(Hello)]) }, 1);
   	return _n0;
   })();
   "#)
@@ -575,7 +575,7 @@ fn slot_literal_interpolation() {
   	const _n1 = _createComponent(Comp, null, () => {
   		const _n0 = _setNodes(_t0(), "Hello");
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n1;
   })();
   "#)
@@ -602,7 +602,7 @@ fn fragment_identifier_child_is_a_child_not_slots() {
   	const _n1 = _createComponent(Fragment, null, () => {
   		const _n0 = _setNodes(_t0(), () => Hello);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n1;
   })();
   "#);
@@ -743,7 +743,7 @@ fn leading_lt_in_component_and_custom_element_text_is_materialized() {
   	const _n1 = _createComponent(Comp, null, () => {
   		const _n0 = _setNodes(_t0(), "<b>foo</b>");
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n1;
   })();
   "#);
@@ -764,7 +764,7 @@ fn leading_lt_in_component_and_custom_element_text_is_materialized() {
   	const _n1 = _createCustomElement("my-el", null, () => {
   		const _n0 = _setNodes(_t0(), "<b>x</b>");
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n1;
   })();
   "#);

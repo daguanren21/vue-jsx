@@ -12,10 +12,10 @@ pub fn ssr_export() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { ssrRegisterHelper } from "/vue-jsx/ssr";
+  import { ssrRegisterHelper as _ssrRegisterHelper } from "/vue-jsx/ssr";
   const __moduleId = "index.jsx";
   export const foo = () => {};
-  ssrRegisterHelper(foo, __moduleId);
+  _ssrRegisterHelper(foo, __moduleId);
   "#);
 }
 
@@ -33,11 +33,11 @@ pub fn ssr_export_default() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { ssrRegisterHelper } from "/vue-jsx/ssr";
+  import { ssrRegisterHelper as _ssrRegisterHelper } from "/vue-jsx/ssr";
   const __moduleId = "index.jsx";
   const Comp = () => {};
   export default Comp;
-  ssrRegisterHelper(Comp, __moduleId);
+  _ssrRegisterHelper(Comp, __moduleId);
   "#);
 }
 
@@ -81,6 +81,23 @@ pub fn ssr_slots() {
   	default: _normalizeSlot(() => (_openBlock(), _createBlock("div")))
   });
   "#);
+}
+
+#[test]
+fn ssr_keeps_root_fragment_children() {
+  for source in ["<>{...items}</>", "<><b/>{...items}</>"] {
+    let code = transform(
+      source,
+      Some(TransformOptions {
+        ssr: true,
+        optimize: false,
+        ..Default::default()
+      }),
+    )
+    .code;
+    assert!(code.contains("_createVNode(_Fragment, null, ["));
+    assert!(code.contains("...items]"));
+  }
 }
 
 #[test]

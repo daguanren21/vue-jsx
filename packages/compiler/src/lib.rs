@@ -166,17 +166,15 @@ pub fn transform<'a>(source: &'a str, options: Option<TransformOptions<'a>>) -> 
   use oxc_codegen::CodegenOptions;
   let mut options = options.unwrap_or_default();
   *options.source_text.borrow_mut() = source;
-  *options.source_type.borrow_mut() = {
-    if let Some(ext) = Path::new(options.filename)
-      .extension()
-      .and_then(std::ffi::OsStr::to_str)
-      && let Some(ext) = ext.split("?").next()
-    {
-      SourceType::from_extension(ext).unwrap()
-    } else {
-      SourceType::from_path(options.filename).unwrap()
-    }
-  };
+  // Extracted SFC scripts and virtual modules can have a non-JS id. Keep the
+  // original id for diagnostics and maps, and only infer syntax from the path.
+  let path = options
+    .filename
+    .split(['?', '#'])
+    .next()
+    .unwrap_or_default();
+  *options.source_type.borrow_mut() =
+    SourceType::from_path(path).unwrap_or_else(|_| SourceType::tsx());
   let parser_return = Parser::new(
     unsafe { &*(&options.allocator as *const _) },
     source,

@@ -50,6 +50,89 @@ pub fn filename() {
 }
 
 #[test]
+fn extracted_scripts_keep_their_source_id() {
+  let source = "const render = (msg: string) => <div>{msg}</div>";
+  let expected = transform(
+    source,
+    Some(TransformOptions {
+      filename: "page.tsx",
+      ..Default::default()
+    }),
+  )
+  .code;
+  for filename in [
+    "page.vue",
+    "page.vue?vue&type=script&lang.tsx",
+    "virtual:page",
+    "page.tsx?x=a.js",
+  ] {
+    let result = transform(
+      source,
+      Some(TransformOptions {
+        filename,
+        source_map: true,
+        on_error: Box::new(|message, _| panic!("{message}")),
+        ..Default::default()
+      }),
+    );
+    assert_eq!(result.code, expected);
+    assert_eq!(result.map.unwrap().get_source(0), Some(filename));
+  }
+}
+
+#[test]
+fn spread_children() {
+  let code = transform(
+    "<view>{...children}</view>",
+    Some(TransformOptions {
+      optimize: false,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert_snapshot!(code, @r#"
+  import { createVNode as _createVNode } from "vue";
+  _createVNode("view", null, [...children]);
+  "#);
+
+  let code = transform("<div id={id}>{...before}<Comp />{...after}</div>", None).code;
+  assert_snapshot!(code, @r#"
+  import { createElementBlock as _createElementBlock, createVNode as _createVNode, openBlock as _openBlock } from "vue";
+  _openBlock(true), _createElementBlock("div", { id }, [
+  	...before,
+  	_createVNode(Comp),
+  	...after
+  ], -2);
+  "#);
+  let code = transform("<Comp>{...children}</Comp>", None).code;
+  assert!(code.contains("() => [...children]"));
+  assert!(code.contains("_: 2"));
+  let code = transform("<>{...items.map(i => <b>{i}</b>)}</>", None).code;
+  assert!(code.contains("_createElementBlock(_Fragment, null, [...items.map("));
+  assert!(code.contains(r#""b", null,"#));
+  assert!(code.contains("], -2)"));
+}
+
+#[test]
+fn vapor_spread_children() {
+  for tag in ["div", "Comp"] {
+    let spread = format!("<{tag}>before{{...items}}after</{tag}>");
+    let array = format!("<{tag}>before{{[...items]}}after</{tag}>");
+    let compile = |source| {
+      transform(
+        source,
+        Some(TransformOptions {
+          vapor: true,
+          ..Default::default()
+        }),
+      )
+      .code
+    };
+    assert_eq!(compile(&spread), compile(&array));
+  }
+}
+
+#[test]
 pub fn optimize_slots() {
   let code = transform(
     "<Comp>{foo}</Comp>",

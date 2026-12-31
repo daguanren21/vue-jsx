@@ -56,6 +56,12 @@ pub struct DirectiveTransformResult<'a> {
   pub has_jsx: bool,
 }
 
+#[derive(Default)]
+pub struct ChildrenState {
+  pub has_spread: bool,
+  pub has_text_like: bool,
+}
+
 pub struct TransformContext<'a> {
   pub allocator: &'a Allocator,
 
@@ -76,6 +82,7 @@ pub struct TransformContext<'a> {
   pub directives: RefCell<IndexSet<&'a str>>,
   pub has_slot: RefCell<bool>,
   pub reference_expressions: RefCell<HashMap<Span, bool>>,
+  pub children_state: RefCell<HashMap<Span, ChildrenState>>,
 }
 
 impl<'a> TransformContext<'a> {
@@ -124,6 +131,7 @@ impl<'a> TransformContext<'a> {
       components: RefCell::new(IndexSet::new()),
       directives: RefCell::new(IndexSet::new()),
       reference_expressions: RefCell::new(HashMap::default()),
+      children_state: RefCell::new(HashMap::default()),
       has_slot: RefCell::new(false),
       options,
     }

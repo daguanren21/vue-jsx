@@ -83,6 +83,27 @@ pub fn gen_expression<'a>(
   expression
 }
 
+pub fn gen_var_name(exp: &str) -> String {
+  let mut result = String::with_capacity(exp.len() + 1);
+  let mut last_underscore = false;
+  for c in exp.chars() {
+    if c.is_ascii_alphanumeric() {
+      result.push(c);
+      last_underscore = false;
+    } else if !last_underscore {
+      result.push('_');
+      last_underscore = true;
+    }
+  }
+  while result.ends_with('_') {
+    result.pop();
+  }
+  if result.starts_with(|c: char| c.is_ascii_digit()) {
+    result.insert(0, '_');
+  }
+  result
+}
+
 pub fn gen_identifier<'a>(
   name: &'a str,
   context: &'a CodegenContext<'a>,

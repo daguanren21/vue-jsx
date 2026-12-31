@@ -594,7 +594,7 @@ fn on_component() {
   	const _n0 = _createFor(() => list, (_for_item0) => {
   		const _n2 = _createComponent(Comp, null, { $: _createDynamicSlots([() => _normalizeVaporSlots(_for_item0.value)]) });
   		return _n2;
-  	}, void 0, 2);
+  	}, void 0, 130);
   	return _n0;
   })();
   "#);
@@ -611,10 +611,10 @@ fn v_for_on_slot_outlet_marks_fragment_block() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createFor as _createFor, createSlot as _createSlot, createSlotProps as _createSlotProps } from "vue";
+  import { createFor as _createFor, createSlot as _createSlot } from "vue";
   (() => {
   	const _n0 = _createFor(() => list, (_for_item0) => {
-  		const _n2 = _createSlot(() => _for_item0.value.name, _createSlotProps({ key: () => _for_item0.value.id }));
+  		const _n2 = _createSlot(() => _for_item0.value.name, () => ({ key: _for_item0.value.id }));
   		return _n2;
   	}, (item) => item.id, 16);
   	return _n0;
@@ -669,7 +669,7 @@ fn on_template_with_single_component_child() {
   	const _n0 = _createFor(() => list, (_for_item0) => {
   		const _n2 = _createComponent(Comp, null, { $: _createDynamicSlots([() => _normalizeVaporSlots(_for_item0.value)]) });
   		return _n2;
-  	}, void 0, 2);
+  	}, void 0, 130);
   	return _n0;
   })();
   "#);
@@ -1425,9 +1425,9 @@ fn single_class_toggle_in_a_list_uses_set_class() {
   assert!(!code.contains("_setClassName"), "{code}");
 }
 
-// upstream: `preserves row initialization order with a one-time select value` (#16706)
+// upstream: `keeps the order of a row that holds a select value`
 #[test]
-fn row_initialization_order_keeps_a_one_time_select_value() {
+fn keeps_the_order_of_a_row_that_holds_a_select_value() {
   let code = transform(
     r#"<div v-for={row in rows} key={row.id}><select value="x"><option value={row.id}>A</option></select><span class={{ active: row.id === selected }}>{row.id}</span></div>"#,
     Some(TransformOptions {
@@ -1437,7 +1437,7 @@ fn row_initialization_order_keeps_a_one_time_select_value() {
   )
   .code;
   assert!(!code.contains("_createSelector("), "{code}");
-  assert!(!code.contains("_withOnce"), "{code}");
+  assert!(!code.contains("_setTextOnce("), "{code}");
   let option = code
     .find("_setValue(_n2, _for_item0.value.id)")
     .expect("{code}");
@@ -1445,11 +1445,11 @@ fn row_initialization_order_keeps_a_one_time_select_value() {
   assert!(option < value, "{code}");
 }
 
-// upstream: `lifts key-only option bindings when the select has no value to order`
+// upstream: `keeps a key-only binding ahead of a function ref on the same row`
 #[test]
-fn key_only_option_bindings_are_lifted_without_a_select_value() {
+fn keeps_a_key_only_binding_ahead_of_a_function_ref_on_the_same_row() {
   let code = transform(
-    r#"<div v-for={row in rows} key={row.id}><select><option value={row.id}>{row.id}</option></select></div>"#,
+    r#"<div v-for={row in rows} key={row.id}><input id={row.id} ref={el => register(el)} /></div>"#,
     Some(TransformOptions {
       vapor: true,
       ..Default::default()
@@ -1457,152 +1457,167 @@ fn key_only_option_bindings_are_lifted_without_a_select_value() {
   )
   .code;
   assert!(
-    code.contains("_setValue(_n2, _for_item0.value.id)"),
+    code.contains(r#"_setProp(_n2, "id", _for_item0.value.id)"#),
     "{code}"
   );
-  assert!(!code.contains("_renderEffect("), "{code}");
-}
+  assert!(
+    code.find(r#"_setProp(_n2, "id""#).expect("{code}")
+      < code.find("_setTemplateRef(").expect("{code}"),
+    "{code}"
+  );
 
-// upstream: `notifies the select for list and individual option changes`
-#[test]
-fn select_option_list_notifies_on_list_and_option_changes() {
-  let code = transform(
-    r#"<div><select value={value}><option v-for={o in options} value={o.id}>{o.name}</option></select></div>"#,
+  let after_reactive = transform(
+    r#"<div v-for={row in rows} key={row.id}><span>{row.name}</span><input id={row.id} ref={el => register(el)} /></div>"#,
     Some(TransformOptions {
       vapor: true,
       ..Default::default()
     }),
   )
   .code;
-  assert_eq!(code.matches("_queueSelectUpdate(_n3)").count(), 2, "{code}");
-  assert!(code.contains("_setSelectValue(_n3, value, true)"), "{code}");
+  assert!(
+    after_reactive.find("_setNodes(").expect("{code}")
+      < after_reactive
+        .find(r#"_setProp(_n3, "id""#)
+        .expect("{code}"),
+    "{code}"
+  );
+  assert!(
+    after_reactive
+      .find(r#"_setProp(_n3, "id""#)
+      .expect("{code}")
+      < after_reactive.find("_setTemplateRef(").expect("{code}"),
+    "{code}"
+  );
 }
 
-// upstream: `keeps owner updates when a list contains components`
+// upstream: `keeps a selector binding ahead of the row bindings after it`
 #[test]
-fn select_option_list_with_components_keeps_owner_updates() {
+fn keeps_a_selector_binding_ahead_of_the_row_bindings_after_it() {
   let code = transform(
-    r#"<div><select value={value}><MyOption v-for={o in options} value={o.id} /></select></div>"#,
+    r#"<div v-for={row in rows} key={row.id}><select multiple={row.id === active}><option selected={checked}>a</option></select></div>"#,
     Some(TransformOptions {
       vapor: true,
       ..Default::default()
     }),
   )
   .code;
-  assert!(!code.contains("_queueSelectUpdate"), "{code}");
-  assert!(code.contains("_setSelectValue(_n3, value)"), "{code}");
+  assert!(
+    code.contains("_selector0(_for_item0.value.id, () => {"),
+    "{code}"
+  );
+  assert!(
+    code.find("_selector0(_for_item0").expect("{code}")
+      < code.find(r#"_setProp(_n2, "selected""#).expect("{code}"),
+    "{code}"
+  );
 }
 
-// upstream: `lifts a class selector on a select without moving its option bindings`
+// upstream: `keeps one render effect around a lifted binding`
 #[test]
-fn select_class_selector_is_lifted_without_moving_option_bindings() {
+fn keeps_one_render_effect_around_a_lifted_binding() {
   let code = transform(
-    r#"<div v-for={row in rows} key={row.id}><select value={row.val} class={{ active: row.id === selected }}><option value={row.id}>A</option></select></div>"#,
+    r#"<li v-for={row in rows} key={row.id} class={{ done: row.done }}><input id={'row-' + row.id} checked={row.done} /><label for={'row-' + row.id}>{row.text}</label></li>"#,
     Some(TransformOptions {
       vapor: true,
       ..Default::default()
     }),
   )
   .code;
-  assert!(code.contains("_createSelector("), "{code}");
-  let value = code
-    .find("_setValue(_n2, _for_item0.value.id)")
-    .expect("{code}");
-  let select = code
-    .find("_setSelectValue(_n3, _for_item0.value.val)")
-    .expect("{code}");
-  assert!(value < select, "{code}");
+  assert_eq!(code.matches("_renderEffect(").count(), 1, "{code}");
+  assert!(
+    code.contains(r#"_setProp(_n2, "id", "row-" + _for_item0.value.id)"#),
+    "{code}"
+  );
 }
 
-// upstream: `keeps a local option list with static siblings and unrelated bindings`
+// upstream: `maps a v-for selector to its template position`
 #[test]
-fn select_option_list_with_static_siblings_and_unrelated_bindings_stays_local() {
-  for binding in [r#"value={value}"#, r#"v-model={value}"#] {
-    let src = format!(
-      r#"<div><select {binding} onChange={{change}} disabled={{off}} class={{cls}} style={{style}} id={{id}} v-show={{show}} ref={{el}}><option value="">Choose</option><option v-for={{o in options}} value={{o.id}}>{{o.name}}</option><option value={{0}}>Other</option></select></div>"#
-    );
-    let code = transform(
-      &src,
+fn maps_a_selector_getter_to_its_template_position() {
+  let source = "<ul>\n  <li\n    v-for={item in list}\n    key={item.id}\n    class={item.id === state.selected ? 'active' : ''}\n  >x</li>\n</ul>";
+  let result = transform(
+    source,
+    Some(TransformOptions {
+      vapor: true,
+      source_map: true,
+      ..Default::default()
+    }),
+  );
+  let code = result.code;
+  let dst_line = code
+    .lines()
+    .position(|line| line.contains("_createSelector("))
+    .unwrap_or_else(|| panic!("{code}")) as u32;
+  let line = code.lines().nth(dst_line as usize).unwrap();
+  assert!(
+    line.contains("_createSelector(() => state.selected)"),
+    "{code}"
+  );
+  let dst_col = line.find("state.selected").unwrap() as u32;
+
+  let src_offset = source.find("state.selected").unwrap();
+  let src_line = source[..src_offset].matches('\n').count() as u32;
+  let src_col = (src_offset - source[..src_offset].rfind('\n').map(|i| i + 1).unwrap_or(0)) as u32;
+
+  let map = result.map.expect("source map");
+  let token = map
+    .get_tokens()
+    .find(|token| token.get_dst_line() == dst_line && token.get_dst_col() == dst_col)
+    .unwrap_or_else(|| panic!("no mapping for the selector getter\n{code}"));
+  assert_eq!(
+    (token.get_src_line(), token.get_src_col()),
+    (src_line, src_col),
+    "{code}"
+  );
+}
+
+// upstream: `marks SHARED_SCOPE on single component rows including slots and assets`
+#[test]
+fn marks_shared_scope_on_single_component_rows() {
+  fn compile(source: &str) -> String {
+    transform(
+      source,
       Some(TransformOptions {
         vapor: true,
         ..Default::default()
       }),
     )
-    .code;
-    assert_eq!(
-      code.matches("_queueSelectUpdate(_n0)").count(),
-      2,
-      "{src}: {code}"
-    );
-    assert!(
-      code.contains(if binding.starts_with("value") {
-        "_setSelectValue("
-      } else {
-        "_applySelectModel("
-      }),
-      "{src}: {code}"
-    );
+    .code
   }
-}
-
-// upstream: `keeps owner updates for untracked option changes`
-#[test]
-fn select_option_list_with_untracked_option_changes_keeps_owner_updates() {
-  for src in [
-    r#"<div><select value={value}><option v-for={o in options} v-option={o.value} /></select></div>"#,
-    r#"<div><select value={value}><option v-for={o in options} value={o.value} /><option value={other} /></select></div>"#,
-    r#"<div><select value={value}><option v-for={o in options} value={o.value} /><option>{other}</option></select></div>"#,
-    r#"<div><select value={value}><option v-for={o in options} value={o.value} /><option v-for={o in more} value={o.value} /></select></div>"#,
+  fn for_flags(code: &str) -> i32 {
+    let line = code
+      .lines()
+      .find(|line| line.trim_start().starts_with("}, ") && line.ends_with(");"))
+      .unwrap_or_else(|| panic!("{code}"));
+    line[line.find(", ").unwrap() + 2..line.len() - 2]
+      .rsplit(", ")
+      .next()
+      .unwrap()
+      .trim()
+      .parse()
+      .unwrap_or(0)
+  }
+  for source in [
+    r#"<Child v-for={row in rows} key={row.id} value={row.value} />"#,
+    r#"<Child v-for={row in rows} key={row.id}><span>{row.value}</span></Child>"#,
+    r#"<Unknown v-for={row in rows} key={row.id} />"#,
   ] {
-    let code = transform(
-      src,
-      Some(TransformOptions {
-        vapor: true,
-        ..Default::default()
-      }),
-    )
-    .code;
-    assert!(!code.contains("_queueSelectUpdate"), "{src}: {code}");
-    assert!(code.contains(", value)"), "{src}: {code}");
-    assert!(!code.contains(", value, true)"), "{src}: {code}");
+    let code = compile(source);
+    assert!(
+      for_flags(&code) & VaporVForFlags::SharedScope as i32 != 0,
+      "{source}\n{code}"
+    );
   }
-}
-
-// upstream: `keeps option list updates local regardless of the position of v-on`
-#[test]
-fn select_option_list_updates_stay_local_with_v_on_listeners() {
-  for binding in [r#"value={value}"#, r#"v-model={value}"#] {
-    for props in [
-      format!("v-on={{listeners}} {binding}"),
-      format!("{binding} v-on={{listeners}}"),
-    ] {
-      let src = format!(
-        r#"<div><select {props}><option v-for={{o in options}} value={{o}}>{{o}}</option></select></div>"#
-      );
-      let code = transform(
-        &src,
-        Some(TransformOptions {
-          vapor: true,
-          ..Default::default()
-        }),
-      )
-      .code;
-      assert!(code.contains("_queueSelectUpdate("), "{src}: {code}");
-    }
+  for source in [
+    r#"<Child v-for={row in rows} ref="children" />"#,
+    r#"<Child v-for={row in rows} v-show={row.visible} />"#,
+    r#"<Child v-for={row in rows} v-custom={row} />"#,
+    r#"<template v-for={row in rows}><Child /><Child /></template>"#,
+    r#"<Teleport v-for={row in rows} to="body" />"#,
+  ] {
+    let code = compile(source);
+    assert!(
+      for_flags(&code) & VaporVForFlags::SharedScope as i32 == 0,
+      "{source}\n{code}"
+    );
   }
-}
-
-// upstream: `lifts a value selector on a static-option select`
-#[test]
-fn select_value_selector_is_lifted_on_a_static_option_select() {
-  let code = transform(
-    r#"<div v-for={row in rows} key={row.id}><select value={row.id === active ? 'b' : 'a'}><option>a</option><option>b</option></select></div>"#,
-    Some(TransformOptions {
-      vapor: true,
-      ..Default::default()
-    }),
-  )
-  .code;
-  assert!(code.contains("_createSelector("), "{code}");
-  assert!(!code.contains("_renderEffect("), "{code}");
 }

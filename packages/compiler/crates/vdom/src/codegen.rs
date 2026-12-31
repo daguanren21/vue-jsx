@@ -1,8 +1,8 @@
 use oxc_allocator::{ArenaBox, ArenaVec, GetAllocator, TakeIn};
 use oxc_ast::ast::{
-  Argument, ArrowFunctionBody, BindingPattern, Expression, FormalParameter, FormalParameterKind,
-  FormalParameters, FunctionBody, JSXChild, Statement, Str, StringLiteral, VariableDeclaration,
-  VariableDeclarationKind, VariableDeclarator,
+  Argument, ArrayExpressionElement, ArrowFunctionBody, BindingPattern, Expression, FormalParameter,
+  FormalParameterKind, FormalParameters, FunctionBody, JSXChild, Statement, Str, StringLiteral,
+  VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
 };
 use rustc_hash::FxHashMap as HashMap;
 
@@ -272,7 +272,14 @@ impl<'a> TransformContext<'a> {
       Either3::B(children) => Expression::new_array_expression(
         SPAN,
         ArenaVec::from_iter_in(
-          unsafe { &mut *children }.into_iter().filter_map(|child| {
+          unsafe { &mut *children }.iter_mut().filter_map(|child| {
+            if let JSXChild::Spread(spread) = child {
+              return Some(ArrayExpressionElement::new_spread_element(
+                spread.span,
+                spread.expression.take_in(&self.allocator),
+                ast,
+              ));
+            }
             self
               .gen_node(child.take_in(&self.allocator), codegen_map)
               .map(|node| node.into())

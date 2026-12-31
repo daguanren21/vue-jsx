@@ -46,6 +46,12 @@ type ResolveProps<T> =
       }
     : T
 
+// Props can be passed as a plain object (with function values as getters, the
+// original vaporH convention) or as a factory that the runtime re-evaluates on
+// updates, which also allows dynamic keys.
+type PropsOrFactory<T> =
+  T extends Record<string, any> ? ResolveProps<T> | (() => HomomorphicOmit<T, 'key' | 'ref'>) : T
+
 type ResolveSlots<T> = T extends (...args: infer Args) => any
   ? (...args: Args) => RawNodeChild
   : T extends Record<string, any>
@@ -56,34 +62,34 @@ type ResolveSlots<T> = T extends (...args: infer Args) => any
 
 type VaporHArgs<T extends VaporHType> = T extends string
   ? [
-      props?:
-        | (RawProps & {
-            ref?: NodeRef<
-              T extends keyof HTMLElementTagNameMap
-                ? HTMLElementTagNameMap[T]
-                : Element | VaporComponentInstance
-            >
-          } & (T extends keyof HTMLElementTagNameMap ? HTMLElementEventHandler : {}))
-        | null,
+      props?: PropsOrFactory<
+        RawProps & {
+          ref?: NodeRef<
+            T extends keyof HTMLElementTagNameMap
+              ? HTMLElementTagNameMap[T]
+              : Element | VaporComponentInstance
+          >
+        } & (T extends keyof HTMLElementTagNameMap ? HTMLElementEventHandler : {})
+      > | null,
       children?: T extends keyof HTMLElementTagNameMap ? RawChildren : RawChildren | RawSlots,
     ]
   : T extends typeof Fragment
     ? [props?: ReservedProps | null, children?: RawChildren]
     : T extends typeof Suspense
-      ? [props?: (RawProps & SuspenseProps) | null, children?: RawChildren | RawSlots]
+      ? [props?: PropsOrFactory<RawProps & SuspenseProps> | null, children?: RawChildren | RawSlots]
       : T extends typeof VaporTeleport
         ? [props: RawProps & TeleportProps, children: RawChildren | RawSlots]
         : T extends new (...args: any[]) => infer Instance
           ? Instance extends VaporComponentInstance
             ? [
-                props?:
-                  | (ResolveProps<HomomorphicOmit<Instance['props'], 'ref'>> &
-                      ExposedToProps<
-                        string extends keyof NonNullable<Instance['exposed']>
-                          ? VaporComponentInstance
-                          : NonNullable<Instance['exposed']>
-                      >)
-                  | null,
+                props?: PropsOrFactory<
+                  HomomorphicOmit<Instance['props'], 'ref'> &
+                    ExposedToProps<
+                      string extends keyof NonNullable<Instance['exposed']>
+                        ? VaporComponentInstance
+                        : NonNullable<Instance['exposed']>
+                    >
+                > | null,
                 children?: SlotsToProps<Instance['slots']> extends infer SlotsProps
                   ? 'v-slots' extends keyof SlotsProps
                     ? ResolveSlots<SlotsProps['v-slots']>
@@ -101,9 +107,9 @@ type VaporHArgs<T extends VaporHType> = T extends string
                 },
               ) => any
             ? [
-                props?:
-                  | (ResolveProps<Props> & EmitFnToProps<Emit> & ExposedToProps<Exposed>)
-                  | null,
+                props?: PropsOrFactory<
+                  Props & EmitFnToProps<Emit> & ExposedToProps<Exposed>
+                > | null,
                 children?: SlotsToProps<Slots> extends infer SlotsProps
                   ? 'v-slots' extends keyof SlotsProps
                     ? ResolveSlots<SlotsProps['v-slots']>
@@ -112,9 +118,12 @@ type VaporHArgs<T extends VaporHType> = T extends string
               ]
             : never
 
+// VaporComponentFlags.DYNAMIC_PROPS: a props factory may change its key set.
+const DYNAMIC_PROPS = 8
+
 /*@__NO_SIDE_EFFECTS__*/
 export function vaporH<T extends VaporHType>(type: T, ...[props, children]: VaporHArgs<T>): any {
-  const { props: resolvedProps, key, ref } = resolveProps(props)
+  const { props: resolvedProps, key, ref, flags } = resolveProps(props)
   const render = () => {
     const comp = createComponent(
       type as any,
@@ -132,6 +141,7 @@ export function vaporH<T extends VaporHType>(type: T, ...[props, children]: Vapo
                   : () => normalizeNode(children as any),
             }
         : undefined) as any,
+      flags,
     )
     if (ref) {
       const setRef = Vue.createTemplateRefSetter()
@@ -142,21 +152,61 @@ export function vaporH<T extends VaporHType>(type: T, ...[props, children]: Vapo
   return key ? Vue.createKeyedFragment(key, render) : render()
 }
 
-function resolveProps(props?: Record<string, any>) {
-  const resolvedProps: {
-    props: Record<string, any>
-    ref?: NodeRef<VaporComponentInstance>
-  } & ReservedProps = { props: {} }
+const EVENT_REGEX = /^on[A-Z]/
+
+type ResolvedProps = {
+  props: Record<string, any> | (() => Record<string, any>)
+  ref?: NodeRef<VaporComponentInstance>
+  flags: number
+} & ReservedProps
+
+function resolveProps(props?: Record<string, any> | (() => Record<string, any>)): ResolvedProps {
+  if (typeof props === 'function') {
+    // A factory is re-evaluated by the runtime on every update; its key set may
+    // change, so the runtime has to take the dynamic-key path.
+    return { props, flags: DYNAMIC_PROPS }
+  }
+  const resolvedProps: ResolvedProps = { props: {}, flags: 0 }
   if (props) {
+    const staticProps = resolvedProps.props as Record<string, any>
+    let hasStatic = false
+    let keys: string[] | undefined
+    let getters: Array<() => any> | undefined
     // eslint-disable-next-line no-restricted-syntax
     for (const p in props) {
-      const isFuncton = typeof props[p] === 'function'
+      const value = props[p]
       if (p === 'key') {
-        resolvedProps.key = isFuncton ? props[p] : () => props[p]
+        resolvedProps.key = typeof value === 'function' ? value : () => value
       } else if (p === 'ref') {
-        resolvedProps.ref = props[p]
+        resolvedProps.ref = value
+      } else if (typeof value === 'function' && !EVENT_REGEX.test(p)) {
+        // Keep the original getter convention: a function-valued prop is
+        // evaluated by the props factory, while event listeners are delivered
+        // as the prop value itself.
+        const getterKeys = (keys ??= [])
+        const getterFns = (getters ??= [])
+        getterKeys.push(p)
+        getterFns.push(value)
       } else {
-        resolvedProps.props[p] = props[p]
+        staticProps[p] = value
+        hasStatic = true
+      }
+    }
+    // No getters means the static path (no effect, no allocation per update).
+    // The keys are fixed, so no DYNAMIC_PROPS flag is needed here.
+    if (getters) {
+      const count = getters.length
+      const getterKeys = keys!
+      const getterFns = getters
+      resolvedProps.props = () => {
+        // The runtime clones the factory result only on the dynamic-key path;
+        // fixed keys are updated in place, so a fresh object per evaluation is
+        // required (updateFixedProps compares against the previous values).
+        const resolved: Record<string, any> = hasStatic ? { ...staticProps } : {}
+        for (let i = 0; i < count; i++) {
+          resolved[getterKeys[i]] = getterFns[i]()
+        }
+        return resolved
       }
     }
     return resolvedProps

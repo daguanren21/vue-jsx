@@ -451,8 +451,7 @@ fn should_ignore_delegate_modifier_on_component_event() {
       ".delegate modifier is only supported on native DOM elements. The modifier will be ignored."
     )
   );
-  assert!(code.contains("[_listenerGetters]: true"));
-  assert!(code.contains("onClick: () => test"));
+  assert!(code.contains("{ onClick: test }"));
   assert!(!code.contains("_delegateEvents"));
 }
 
@@ -527,7 +526,8 @@ fn namespace_event_with_component() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Comp, { "onUpdate:modelValue": () => {} }, null, true);
+  	const _on_update_modelValue = () => {};
+  	const _n0 = _createComponent(Comp, { "onUpdate:modelValue": _on_update_modelValue }, null, 1);
   	return _n0;
   })();
   "#);
@@ -702,18 +702,15 @@ fn component_events_keep_option_suffixes_in_prop_names() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { listenerGetters as _listenerGetters } from "vue";
   (() => {
-  	const _n0 = _createComponent(Comp, {
-  		[_listenerGetters]: true,
-  		onClick: () => a,
-  		onClickCapture: () => b
-  	});
-  	const _n1 = _createComponent(Comp, {
-  		[_listenerGetters]: true,
-  		onClickCapture: () => c,
-  		onClick: () => d
-  	});
+  	const _n0 = _createComponent(Comp, () => ({
+  		onClick: a,
+  		onClickCapture: b
+  	}));
+  	const _n1 = _createComponent(Comp, () => ({
+  		onClickCapture: c,
+  		onClick: d
+  	}));
   	return [_n0, _n1];
   })();
   "#);
@@ -733,13 +730,10 @@ fn non_option_suffixes_are_not_aliased() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { listenerGetters as _listenerGetters, on as _on, template as _template } from "vue";
+  import { on as _on, template as _template } from "vue";
   const _t0 = _template("<div>");
   (() => {
-  	const _n0 = _createComponent(Comp, {
-  		[_listenerGetters]: true,
-  		onMoveLeft: () => handler
-  	});
+  	const _n0 = _createComponent(Comp, () => ({ onMoveLeft: handler }));
   	const _n1 = _t0();
   	_on(_n1, "clickStop", a);
   	_on(_n1, "keyupEnter", b);

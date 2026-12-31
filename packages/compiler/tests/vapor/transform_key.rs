@@ -124,7 +124,7 @@ fn key_with_template_v_slot() {
   	const _n2 = _createComponent(Comp, null, { foo: (_slotProps0) => {
   		const _n0 = _setNodes(_t0(), () => _slotProps0.x);
   		return _n0;
-  	} }, true);
+  	} }, 1);
   	return _n2;
   })();
   "#);
@@ -177,7 +177,7 @@ fn key_in_component() {
   	const _n3 = _createComponent(Comp, null, () => {
   		const _n0 = _createKeyedFragment(() => key, _t0);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n3;
   })();
   "#);
@@ -197,11 +197,9 @@ fn component_key_with_spread_props() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { extend as _extend, mergeProps as _mergeProps } from "vue";
   (() => {
-  	const _n0 = _createComponent(Foo, {
-  		key: "a",
-  		$: [() => props]
-  	}, null, true);
+  	const _n0 = _createComponent(Foo, _extend(() => _mergeProps({ key: "a" }, props), { key: "a" }), null, 9);
   	return _n0;
   })();
   "#);
@@ -384,7 +382,7 @@ fn slot_roots_with_key() {
   		_setBlockKey(_n0, "a");
   		_setBlockKey(_n1, "b");
   		return [_n0, _n1];
-  	}, true);
+  	}, 1);
   	return _n2;
   })();
   "#);

@@ -93,7 +93,7 @@ fn on_component() {
   (() => {
   	const _n1 = _t0();
   	_setInsertionState(_n1);
-  	const _n0 = _createComponent(Comp, { id: () => foo }, null, null, true);
+  	const _n0 = _createComponent(Comp, () => ({ id: foo }), null, null, true);
   	return _n1;
   })();
   "#);
@@ -141,7 +141,7 @@ fn root_slot_outlet_in_slot_content_should_not_be_marked_as_slot_root() {
   	const _n1 = _createComponent(Comp, null, _markNonStableSlot(() => {
   		const _n0 = _createSlot("default", null, null, 6);
   		return _n0;
-  	}), true);
+  	}), 1);
   	return _n1;
   })();
   "#);
@@ -371,7 +371,7 @@ fn does_not_inherit_v_once_through_a_component() {
   			return _n4;
   		}, 14);
   		return _n0;
-  	}), true, true);
+  	}), 1, true);
   	return _n6;
   })();
   "#);
@@ -642,10 +642,10 @@ fn component_slot_content_keeps_its_effects() {
   import { template as _template } from "vue";
   const _t0 = _template(" ");
   (() => {
-  	const _n2 = _createComponent(Comp, { id: () => foo }, (_slotProps0) => {
+  	const _n2 = _createComponent(Comp, () => ({ id: foo }), (_slotProps0) => {
   		const _n0 = _setNodes(_t0(), () => _slotProps0.n, () => msg);
   		return _n0;
-  	}, true, true);
+  	}, 1, true);
   	return _n2;
   })();
   "#);

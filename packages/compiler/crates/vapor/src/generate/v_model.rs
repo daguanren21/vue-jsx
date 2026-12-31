@@ -21,7 +21,6 @@ pub fn gen_v_model<'a>(
   let DirectiveIRNode {
     model_type,
     element,
-    local_select,
     dir: DirectiveNode { exp, modifiers, .. },
     ..
   } = oper;
@@ -45,11 +44,6 @@ pub fn gen_v_model<'a>(
   // modifiers
   if !modifiers.is_empty() {
     arguments.push(Expression::ObjectExpression(gen_directive_modifiers(modifiers, ast)).into());
-  } else if local_select {
-    arguments.push(Expression::new_null_literal(SPAN, ast).into());
-  }
-  if local_select {
-    arguments.push(Expression::new_boolean_literal(SPAN, true, ast).into());
   }
 
   Expression::new_call_expression(

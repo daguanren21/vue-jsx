@@ -235,6 +235,7 @@ impl<'a> HmrOrSsrTransform<'a> {
       }
 
       if self.options.ssr && !self.components.is_empty() {
+        let register_helper = self.options.binding_name("_ssrRegisterHelper");
         program.body.insert(
           0,
           Statement::VariableDeclaration(VariableDeclaration::boxed(
@@ -268,7 +269,7 @@ impl<'a> HmrOrSsrTransform<'a> {
               ImportDeclarationSpecifier::new_import_specifier(
                 SPAN,
                 ModuleExportName::new_identifier_reference(SPAN, "ssrRegisterHelper", ast),
-                BindingIdentifier::new(SPAN, self.options.binding_name("ssrRegisterHelper"), ast),
+                BindingIdentifier::new(SPAN, register_helper, ast),
                 ImportOrExportKind::Value,
                 ast,
               ),
@@ -299,7 +300,7 @@ impl<'a> HmrOrSsrTransform<'a> {
             SPAN,
             Expression::new_call_expression(
               SPAN,
-              Expression::new_identifier(SPAN, self.options.binding_name("ssrRegisterHelper"), ast),
+              Expression::new_identifier(SPAN, register_helper, ast),
               None,
               ArenaVec::from_array_in(
                 [

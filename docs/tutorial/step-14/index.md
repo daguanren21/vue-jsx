@@ -55,18 +55,39 @@ h(Fragment, null, [() => h('El' + props.type)])
 
 ### Dynamic props
 
-For dynamic props, you also need to pass a function:
+For dynamic props, you can either wrap each value in a getter function inside a plain props object:
 
 ```tsx
 h('div', { id: () => props.id })
 ```
 
-### Merging props
-
-If you need to merge multiple props objects, you can pass an array to `$:` and wrap each object in a function.
+Or pass a props **factory**: a function that returns the whole props object. The runtime re-evaluates the factory on updates, so the returned object can use computed keys or spreads and the set of props may change between updates:
 
 ```tsx
-h('div', { $: [() => ({ id: props.id }), () => attrs] })
+h('div', () => ({ id: props.id }))
+h(Comp, () => ({ [name.value]: value.value }))
+```
+
+A function value in a plain props object is treated as a getter (except event listeners such as `onClick`). Use the factory form when you want to pass a function as a prop value:
+
+```tsx
+h(Box, () => ({ formatter: (value: string) => value.toUpperCase() }))
+```
+
+### Merging props
+
+If you need to merge multiple props objects, return the merged object from a props factory:
+
+```tsx
+import { mergeProps } from 'vue'
+
+h('div', () => mergeProps({ id: props.id }, attrs))
+```
+
+Ordinary object spread also works inside the factory:
+
+```tsx
+h('div', () => ({ id: props.id, ...attrs }))
 ```
 
 ### `ref` prop
@@ -118,7 +139,7 @@ In Vapor mode, the arguments passed to `h()` are not automatically transformed i
 You can think of it like this:
 
 - Static values: pass them directly
-- Dynamic values: pass them as functions
+- Dynamic values: pass them as getter functions, or return the whole props object from a factory function
 
 ## When should you use `h()`?
 

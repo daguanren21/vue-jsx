@@ -181,7 +181,7 @@ pub fn is_text_like(node: &JSXChild) -> bool {
       Expression::ConditionalExpression(_)
     )
   } else {
-    matches!(node, JSXChild::Text(_))
+    matches!(node, JSXChild::Text(_) | JSXChild::Spread(_))
   }
 }
 

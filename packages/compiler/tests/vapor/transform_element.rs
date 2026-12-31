@@ -14,7 +14,7 @@ fn member_expression_component() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Foo.Example, null, null, true);
+  	const _n0 = _createComponent(Foo.Example, null, null, 1);
   	return _n0;
   })();
   "#);
@@ -33,7 +33,7 @@ fn member_expression_component_nested_namespace() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Form.Input.Sub, null, null, true);
+  	const _n0 = _createComponent(Form.Input.Sub, null, null, 1);
   	return _n0;
   })();
   "#);
@@ -55,9 +55,9 @@ fn member_expression_component_resolves_slot_props() {
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
   	const _n1 = _createComponent(Comp, null, (_slotProps0) => {
-  		const _n0 = _createComponent(_slotProps0.Form.Input, null, null, 2);
+  		const _n0 = _createComponent(_slotProps0.Form.Input, null, null, 4);
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n1;
   })();
   "#);
@@ -128,7 +128,7 @@ fn component_generate_single_root_component() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Comp, null, null, true);
+  	const _n0 = _createComponent(Comp, null, null, 1);
   	return _n0;
   })();
   "#);
@@ -149,7 +149,7 @@ fn emit_single_default_slot_as_raw_slot_function() {
   import { template as _template } from "vue";
   const _t0 = _template("<div>", 2);
   (() => {
-  	const _n1 = _createComponent(Card, null, _t0, true);
+  	const _n1 = _createComponent(Card, null, _t0, 1);
   	return _n1;
   })();
   "#);
@@ -213,7 +213,7 @@ fn component_v_for_should_not_mark_as_single_root() {
   	const _n0 = _createFor(() => items, (_for_item0) => {
   		const _n2 = _createComponent(Comp);
   		return _n2;
-  	}, (item) => item, 2);
+  	}, (item) => item, 130);
   	return _n0;
   })();
   "#);
@@ -235,7 +235,7 @@ fn component_static_props() {
   	const _n0 = _createComponent(Foo, {
   		id: "foo",
   		class: "bar"
-  	}, null, true);
+  	}, null, 1);
   	return _n0;
   })();
   "#);
@@ -254,7 +254,7 @@ fn component_static_literal_bind_props() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Foo, { literal: "bar" }, null, true);
+  	const _n0 = _createComponent(Foo, { literal: "bar" }, null, 1);
   	return _n0;
   })();
   "#);
@@ -303,7 +303,7 @@ fn component_constant_bind_props_are_direct_raw_prop_values() {
   			offset: 8,
   			nested: { enabled: true }
   		}
-  	}, null, true);
+  	}, null, 1);
   	return _n0;
   })();
   "#);
@@ -332,27 +332,26 @@ fn component_dynamic_non_literal_prop_values_stay_as_getter_sources() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { listenerGetters as _listenerGetters } from "vue";
   (() => {
-  	const _n0 = _createComponent(Foo, {
-  		[_listenerGetters]: true,
-  		foo: () => bar,
-  		obj: () => ({ a: bar }),
-  		handler: () => onClick,
-  		formatter: () => (v) => v.toFixed(2),
-  		fn: () => () => bar,
-  		onClick: () => foo
-  	}, null, true);
+  	const _n0 = _createComponent(Foo, () => ({
+  		foo: bar,
+  		obj: { a: bar },
+  		handler: onClick,
+  		formatter: (v) => v.toFixed(2),
+  		fn: () => bar,
+  		onClick: foo
+  	}), null, 1);
   	return _n0;
   })();
   "#);
 
-  assert!(code.contains("foo: () => bar"));
-  assert!(code.contains("obj: () => ({ a: bar })"));
-  assert!(code.contains("handler: () => onClick"));
-  assert!(code.contains("formatter: () => (v) => v.toFixed(2)"));
-  assert!(code.contains("fn: () => () => bar"));
-  assert!(code.contains("onClick: () => foo"));
+  assert!(code.contains("() => ({"));
+  assert!(code.contains("foo: bar"));
+  assert!(code.contains("obj: { a: bar }"));
+  assert!(code.contains("handler: onClick"));
+  assert!(code.contains("formatter: (v) => v.toFixed(2)"));
+  assert!(code.contains("fn: () => bar"));
+  assert!(code.contains("onClick: foo"));
 }
 
 #[test]
@@ -380,14 +379,62 @@ fn component_dynamic_props_after_static_prop() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { mergeProps as _mergeProps } from "vue";
   (() => {
-  	const _n0 = _createComponent(Foo, {
-  		id: "foo",
-  		$: [() => obj]
-  	}, null, true);
+  	const _n0 = _createComponent(Foo, () => _mergeProps({ id: "foo" }, obj), null, 9);
   	return _n0;
   })();
   "#);
+}
+
+#[test]
+fn component_single_spread_props() {
+  let code = transform(
+    "<Foo {...obj} />",
+    Some(TransformOptions {
+      vapor: true,
+      ..Default::default()
+    }),
+  )
+  .code;
+  assert!(code.contains("() => obj"), "{code}");
+  assert!(!code.contains("_mergeProps"), "{code}");
+}
+
+#[test]
+fn component_single_spread_object_literal_shapes() {
+  for (src, expected) in [
+    (
+      "<Foo {...{ [foo]: 1, ...obj }} />",
+      "() => ({ [foo]: 1, ...obj })",
+    ),
+    (
+      "<Foo {...{ __proto__: foo }} />",
+      "() => ({ __proto__: foo })",
+    ),
+    ("<Foo {...{ key: foo }} />", "() => ({ key: foo })"),
+    (
+      "<Foo {...{ foo: a, foo: b }} />",
+      "() => ({ foo: a, foo: b })",
+    ),
+    ("<Foo {...{ foo() {} }} />", "() => ({ foo() {} })"),
+    (
+      "<Foo v-on={{ [event]: onClick, ...listeners }} />",
+      "() => _toHandlers({ [event]: onClick, ...listeners })",
+    ),
+  ] {
+    let code = transform(
+      src,
+      Some(TransformOptions {
+        vapor: true,
+        ..Default::default()
+      }),
+    )
+    .code;
+    let normalized = code.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(normalized.contains(expected), "{src}\n{code}");
+    assert!(!code.contains("_mergeProps"), "{src}\n{code}");
+  }
 }
 
 #[test]
@@ -402,8 +449,9 @@ fn component_dynamic_props_before_static_prop() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { mergeProps as _mergeProps } from "vue";
   (() => {
-  	const _n0 = _createComponent(Foo, { $: [() => obj, { id: "foo" }] }, null, true);
+  	const _n0 = _createComponent(Foo, () => _mergeProps(obj, { id: "foo" }), null, 9);
   	return _n0;
   })();
   "#);
@@ -421,11 +469,9 @@ fn component_dynamic_props_between_static_prop() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { mergeProps as _mergeProps } from "vue";
   (() => {
-  	const _n0 = _createComponent(Foo, {
-  		id: "foo",
-  		$: [() => obj, { class: "bar" }]
-  	}, null, true);
+  	const _n0 = _createComponent(Foo, () => _mergeProps({ id: "foo" }, obj, { class: "bar" }), null, 9);
   	return _n0;
   })();
   "#);
@@ -443,12 +489,9 @@ fn component_props_merging_event_handlers() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { listenerGetters as _listenerGetters } from "vue";
   (() => {
-  	const _n0 = _createComponent(Foo, {
-  		[_listenerGetters]: true,
-  		onClick: () => [a, (e) => b(e)]
-  	}, null, true);
+  	const _on_click = (e) => b(e);
+  	const _n0 = _createComponent(Foo, () => ({ onClick: [a, _on_click] }), null, 1);
   	return _n0;
   })();
   "#);
@@ -466,12 +509,9 @@ fn component_props_merging_event_handlers_with_modifiers() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { listenerGetters as _listenerGetters, withKeys as _withKeys, withModifiers as _withModifiers } from "vue";
+  import { withKeys as _withKeys, withModifiers as _withModifiers } from "vue";
   (() => {
-  	const _n0 = _createComponent(Foo, {
-  		[_listenerGetters]: true,
-  		onKeydown: () => [_withKeys(_withModifiers(a, ["prevent"]), ["enter"]), _withKeys(_withModifiers(b, ["prevent"]), ["esc"])]
-  	}, null, true);
+  	const _n0 = _createComponent(Foo, () => ({ onKeydown: [_withKeys(_withModifiers(a, ["prevent"]), ["enter"]), _withKeys(_withModifiers(b, ["prevent"]), ["esc"])] }), null, 1);
   	return _n0;
   })();
   "#);
@@ -491,7 +531,7 @@ fn component_props_merging_style() {
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   import { normalizeStyle as _normalizeStyle } from "vue";
   (() => {
-  	const _n0 = _createComponent(Foo, { style: () => [_normalizeStyle(["color: green"]), { color: "red" }] }, null, true);
+  	const _n0 = _createComponent(Foo, () => ({ style: [_normalizeStyle(["color: green"]), { color: "red" }] }), null, 1);
   	return _n0;
   })();
   "#);
@@ -510,7 +550,7 @@ fn component_props_merging_class() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Foo, { class: () => ["foo", { bar: isBar }] }, null, true);
+  	const _n0 = _createComponent(Foo, () => ({ class: ["foo", { bar: isBar }] }), null, 1);
   	return _n0;
   })();
   "#);
@@ -535,7 +575,7 @@ fn component_static_style_is_normalized() {
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   import { normalizeStyle as _normalizeStyle } from "vue";
   (() => {
-  	const _n0 = _createComponent(Foo, { style: () => _normalizeStyle(["width: 200px; color: red"]) }, null, true);
+  	const _n0 = _createComponent(Foo, () => ({ style: _normalizeStyle(["width: 200px; color: red"]) }), null, 1);
   	return _n0;
   })();
   "#);
@@ -577,7 +617,7 @@ fn static_style_on_custom_element_stays_a_string() {
   assert_snapshot!(code, @r#"
   import { createCustomElement as _createCustomElement } from "vue";
   (() => {
-  	const _n0 = _createCustomElement("my-el", { style: "width: 200px; color: red" }, null, true);
+  	const _n0 = _createCustomElement("my-el", { style: "width: 200px; color: red" }, null, 1);
   	return _n0;
   })();
   "#);
@@ -597,7 +637,7 @@ fn component_v_on() {
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   import { toHandlers as _toHandlers } from "vue";
   (() => {
-  	const _n0 = _createComponent(Foo, { $: [() => _toHandlers(obj)] }, null, true);
+  	const _n0 = _createComponent(Foo, () => _toHandlers(obj), null, 9);
   	return _n0;
   })();
   "#);
@@ -615,12 +655,8 @@ fn component_event_with_once_modifier() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { listenerGetters as _listenerGetters } from "vue";
   (() => {
-  	const _n0 = _createComponent(Foo, {
-  		[_listenerGetters]: true,
-  		onFooOnce: () => bar
-  	}, null, true);
+  	const _n0 = _createComponent(Foo, () => ({ onFooOnce: bar }), null, 1);
   	return _n0;
   })();
   "#);
@@ -638,12 +674,9 @@ fn component_event_with_multiple_modifier_and_event_options() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { listenerGetters as _listenerGetters, withModifiers as _withModifiers } from "vue";
+  import { withModifiers as _withModifiers } from "vue";
   (() => {
-  	const _n0 = _createComponent(Foo, {
-  		[_listenerGetters]: true,
-  		onFooCaptureOnce: () => _withModifiers(bar, ["stop", "prevent"])
-  	}, null, true);
+  	const _n0 = _createComponent(Foo, () => ({ onFooCaptureOnce: _withModifiers(bar, ["stop", "prevent"]) }), null, 1);
   	return _n0;
   })();
   "#);
@@ -878,7 +911,7 @@ fn props_decode_entities_to_js_values() {
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
   (() => {
-  	const _n0 = _createComponent(Comp, { title: "a&b" }, null, true);
+  	const _n0 = _createComponent(Comp, { title: "a&b" }, null, 1);
   	return _n0;
   })();
   "#);
@@ -894,7 +927,7 @@ fn props_decode_entities_to_js_values() {
   assert_snapshot!(code, @r#"
   import { createCustomElement as _createCustomElement } from "vue";
   (() => {
-  	const _n0 = _createCustomElement("my-el", { title: "a&b" }, null, true);
+  	const _n0 = _createCustomElement("my-el", { title: "a&b" }, null, 1);
   	return _n0;
   })();
   "#);
@@ -1224,7 +1257,7 @@ fn custom_element() {
   import { normalizeVaporSlots as _normalizeVaporSlots } from "/vue-jsx/vapor";
   import { createCustomElement as _createCustomElement, createDynamicSlots as _createDynamicSlots } from "vue";
   (() => {
-  	const _n0 = _createCustomElement("my-custom-element", null, { $: _createDynamicSlots([() => _normalizeVaporSlots(foo)]) }, true);
+  	const _n0 = _createCustomElement("my-custom-element", null, { $: _createDynamicSlots([() => _normalizeVaporSlots(foo)]) }, 1);
   	return _n0;
   })();
   "#)
@@ -1278,10 +1311,11 @@ fn custom_element_with_v_model() {
   assert_snapshot!(code, @r#"
   import { createCustomElement as _createCustomElement } from "vue";
   (() => {
-  	const _n0 = _createCustomElement("my-custom-element", {
-  		modelValue: () => foo,
-  		"onUpdate:modelValue": (_value) => foo = _value
-  	}, null, true);
+  	const _on_update_modelValue = (_value) => foo = _value;
+  	const _n0 = _createCustomElement("my-custom-element", () => ({
+  		modelValue: foo,
+  		"onUpdate:modelValue": _on_update_modelValue
+  	}), null, 1);
   	return _n0;
   })();
   "#)
@@ -1298,12 +1332,9 @@ fn custom_element_with_v_on() {
   )
   .code;
   assert_snapshot!(code, @r#"
-  import { createCustomElement as _createCustomElement, listenerGetters as _listenerGetters } from "vue";
+  import { createCustomElement as _createCustomElement } from "vue";
   (() => {
-  	const _n0 = _createCustomElement("my-custom-element", {
-  		[_listenerGetters]: true,
-  		onFoo: () => foo
-  	}, null, true);
+  	const _n0 = _createCustomElement("my-custom-element", () => ({ onFoo: foo }), null, 1);
   	return _n0;
   })();
   "#)
@@ -1322,7 +1353,7 @@ fn custom_element_with_v_html() {
   assert_snapshot!(code, @r#"
   import { createCustomElement as _createCustomElement, renderEffect as _renderEffect, setHtml as _setHtml } from "vue";
   (() => {
-  	const _n0 = _createCustomElement("my-custom-element", null, null, true);
+  	const _n0 = _createCustomElement("my-custom-element", null, null, 1);
   	_renderEffect(() => _setHtml(_n0, foo));
   	return _n0;
   })();
@@ -1343,7 +1374,7 @@ fn custom_element_with_v_text() {
   import { child as _child } from "/vue-jsx/vapor";
   import { createCustomElement as _createCustomElement, renderEffect as _renderEffect, setText as _setText, toDisplayString as _toDisplayString } from "vue";
   (() => {
-  	const _n0 = _createCustomElement("my-custom-element", null, null, true);
+  	const _n0 = _createCustomElement("my-custom-element", null, null, 1);
   	const _x0 = _child(_n0, true);
   	_renderEffect(() => _setText(_x0, _toDisplayString(foo)));
   	return _n0;
@@ -1494,12 +1525,8 @@ fn component_vue_vnode_hooks() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { listenerGetters as _listenerGetters } from "vue";
   (() => {
-  	const _n0 = _createComponent(Foo, {
-  		[_listenerGetters]: true,
-  		onVnodeMounted: () => handleMounted
-  	}, null, true);
+  	const _n0 = _createComponent(Foo, () => ({ onVnodeMounted: handleMounted }), null, 1);
   	return _n0;
   })();
   "#)
@@ -1542,7 +1569,7 @@ fn component_in_svg_get_namespace() {
   (() => {
   	const _n1 = _t0();
   	_setInsertionState(_n1);
-  	const _n0 = _createComponent(Comp, null, null, null, null, 1);
+  	const _n0 = _createComponent(Comp);
   	return _n1;
   })();
   "#)
@@ -1568,7 +1595,7 @@ fn component_in_svg_with_v_if_get_namespace() {
   	const _n3 = _t0();
   	_setInsertionState(_n3);
   	const _n0 = _createIf(() => ok, () => {
-  		const _n2 = _createComponent(Comp, null, null, null, null, 1);
+  		const _n2 = _createComponent(Comp);
   		return _n2;
   	});
   	return _n3;
@@ -1594,9 +1621,9 @@ fn component_in_svg_with_v_for_get_namespace() {
   	const _n3 = _t0();
   	_setInsertionState(_n3);
   	const _n0 = _createFor(() => list, (_for_item0) => {
-  		const _n2 = _createComponent(G, null, null, null, null, 1);
+  		const _n2 = _createComponent(G);
   		return _n2;
-  	}, void 0, 3);
+  	}, void 0, 131);
   	return _n3;
   })();
   "#)
@@ -1642,7 +1669,7 @@ fn component_in_nested_svg_child_get_namespace() {
   	const _n2 = _t0();
   	const _n1 = _child(_n2);
   	_setInsertionState(_n1);
-  	const _n0 = _createComponent(Comp, null, null, null, null, 1);
+  	const _n0 = _createComponent(Comp);
   	return _n2;
   })();
   "#)
@@ -1665,7 +1692,7 @@ fn component_in_math_get_namespace() {
   (() => {
   	const _n1 = _t0();
   	_setInsertionState(_n1);
-  	const _n0 = _createComponent(Comp, null, null, null, null, 2);
+  	const _n0 = _createComponent(Comp);
   	return _n1;
   })();
   "#)
@@ -1693,7 +1720,7 @@ fn dynamic_component_in_container_does_not_inherit_namespace() {
   	const _n0 = _t0();
   	const _x0 = _child(_n0, true);
   	_setNodes(_x0, () => (() => {
-  		const _n0 = _createComponent(D.value, null, null, true);
+  		const _n0 = _createComponent(D.value, null, null, 1);
   		return _n0;
   	})());
   	return _n0;
@@ -1787,12 +1814,9 @@ fn v_on_obj_before_static_event_keeps_handler_getters() {
   .code;
   assert_snapshot!(code, @r#"
   import { createComponent as _createComponent } from "/vue-jsx/vapor";
-  import { listenerGetters as _listenerGetters, toHandlers as _toHandlers } from "vue";
+  import { mergeProps as _mergeProps, toHandlers as _toHandlers } from "vue";
   (() => {
-  	const _n0 = _createComponent(Foo, { $: [() => _toHandlers(obj), {
-  		[_listenerGetters]: true,
-  		onFoo: () => bar
-  	}] }, null, true);
+  	const _n0 = _createComponent(Foo, () => _mergeProps(_toHandlers(obj), { onFoo: bar }), null, 9);
   	return _n0;
   })();
   "#)
@@ -2156,9 +2180,10 @@ fn a_string_native_on_binding_of_an_html_element_goes_through_dynamic_props() {
   assert_snapshot!(code, @r#"
   import { renderEffect as _renderEffect, setDynamicProps as _setDynamicProps, template as _template } from "vue";
   const _t0 = _template("<img>", 1);
+  const _k0 = ["onerror"];
   (() => {
   	const _n0 = _t0();
-  	_renderEffect(() => _setDynamicProps(_n0, [{ onerror: msg }], ["onerror"]));
+  	_renderEffect(() => _setDynamicProps(_n0, [{ onerror: msg }], _k0));
   	return _n0;
   })();
   "#);
@@ -2177,8 +2202,9 @@ fn a_select_value_binding_is_applied_after_its_children() {
   )
   .code;
   let create_if = code.find("_createIf(").expect("{code}");
-  let value = code.rfind("_setSelectValue(").expect("{code}");
+  let value = code.rfind("_setValue(").expect("{code}");
   assert!(value > create_if, "{code}");
+  assert!(code.contains("_syncSelectValue("), "{code}");
 }
 
 #[test]
@@ -2195,7 +2221,7 @@ fn a_select_constant_value_is_applied_after_its_children() {
   let value = code.rfind("_setValue(").expect("{code}");
   assert!(value > create_if, "{code}");
   assert!(!code.contains("_setSelectValue"), "{code}");
-  assert!(code.contains("_syncSelectValue("), "{code}");
+  assert!(!code.contains("_syncSelectValue"), "{code}");
 }
 
 // A select's spread props are applied in their sorted position while the
@@ -2218,100 +2244,103 @@ fn a_select_spread_value_binding_is_synced_after_its_children() {
   assert!(!code.contains("_setSelectValue"), "{code}");
 }
 
+// upstream: `hoists inline component handler with modifiers in a single const`
 #[test]
-fn static_component_listeners_emit_directly_on_raw_props() {
+fn component_handler_with_modifiers_is_hoisted_in_a_single_const() {
   let code = transform(
-    r#"<Comp onClick={() => save()} onFocus={() => focus()} v-model={val} />"#,
+    "<Child onClick_stop={() => count++} x={x} />",
     Some(TransformOptions {
       vapor: true,
       ..Default::default()
     }),
   )
   .code;
-  assert!(code.contains("onClick: () => save()"), "{code}");
-  assert!(code.contains("onFocus: () => focus()"), "{code}");
-  assert!(
-    code.contains(r#""onUpdate:modelValue": (_value) => val = _value"#),
-    "{code}"
-  );
-  assert!(!code.contains("$: "), "{code}");
-  assert!(!code.contains("_listenerGetters"), "{code}");
+  assert_snapshot!(code, @r#"
+  import { createComponent as _createComponent } from "/vue-jsx/vapor";
+  import { withModifiers as _withModifiers } from "vue";
+  (() => {
+  	const _on_click = _withModifiers(() => count++, ["stop"]);
+  	const _n0 = _createComponent(Child, () => ({
+  		onClick: _on_click,
+  		x
+  	}), null, 1);
+  	return _n0;
+  })();
+  "#);
 }
 
+// upstream: `emits static props object for unary literals`
 #[test]
-fn reactive_component_listeners_keep_fixed_keys_with_listener_getters() {
+fn component_props_static_object_for_unary_literals() {
   let code = transform(
-    r#"<Comp onClick={save} v-model:onFoo={val} />"#,
+    "<Child tabindex={-1} size={+2} />",
     Some(TransformOptions {
       vapor: true,
       ..Default::default()
     }),
   )
   .code;
-  assert!(code.contains("[_listenerGetters]: true"), "{code}");
-  assert!(code.contains("onClick: () => save"), "{code}");
-  assert!(code.contains("onFoo: () => val"), "{code}");
-  assert!(
-    code.contains(r#""onUpdate:onFoo": () => (_value) => val = _value"#),
-    "{code}"
-  );
-  assert!(!code.contains("$: "), "{code}");
+  assert_snapshot!(code, @r#"
+  import { createComponent as _createComponent } from "/vue-jsx/vapor";
+  (() => {
+  	const _n0 = _createComponent(Child, {
+  		tabindex: -1,
+  		size: +2
+  	}, null, 1);
+  	return _n0;
+  })();
+  "#);
 }
 
+// upstream: `attaches dynamic hydration keys on fallback-capable elements only
+// when needed`. An html element written inside foreign content is created
+// imperatively, which is the path that may fall back to a plain element.
 #[test]
-fn mixed_component_listeners_wrap_inline_and_model_handlers_in_getters() {
-  let code = transform(
-    r#"<Comp onClick_stop={() => a()} onClick={dynFn} v-model={val} onBlur={() => blur()} />"#,
-    Some(TransformOptions {
-      vapor: true,
-      ..Default::default()
-    }),
+fn fallback_capable_element_hydration_keys() {
+  let opts = || TransformOptions {
+    vapor: true,
+    ..Default::default()
+  };
+  let mixed_spread = transform(
+    "<svg><g><div value={v} {...attrs} /></g></svg>",
+    Some(opts()),
   )
   .code;
-  assert!(code.contains("[_listenerGetters]: true"), "{code}");
+  assert!(mixed_spread.contains("extend as _extend"), "{mixed_spread}");
   assert!(
-    code.contains(r#"onClick: () => [_withModifiers(() => a(), ["stop"]), dynFn]"#),
-    "{code}"
+    mixed_spread.contains(r#"const _k0 = ["value"]"#),
+    "{mixed_spread}"
   );
   assert!(
-    code.contains(r#""onUpdate:modelValue": () => (_value) => val = _value"#),
-    "{code}"
+    mixed_spread.contains("_extend(() => _mergeProps("),
+    "{mixed_spread}"
   );
-  assert!(code.contains("onBlur: () => () => blur()"), "{code}");
-  assert!(!code.contains("$: "), "{code}");
-}
+  assert!(mixed_spread.contains("{ _d: _k0 }"), "{mixed_spread}");
 
-#[test]
-fn component_listener_options_and_events_keep_source_order() {
-  let code = transform(
-    r#"<Comp onClick_passive={handler} onClick={() => save()} onBlur={() => blur()} />"#,
-    Some(TransformOptions {
-      vapor: true,
-      ..Default::default()
-    }),
+  let spread_only = transform("<svg><g><div {...attrs} /></g></svg>", Some(opts())).code;
+  assert!(!spread_only.contains("_d:"), "{spread_only}");
+
+  let static_plus_dynamic = transform(
+    "<svg><g><div selectedIndex=\"1\" data-x={v} /></g></svg>",
+    Some(opts()),
   )
   .code;
   assert!(
-    code.contains(
-      "onClickPassive: () => handler,\n\t\tonClick: () => () => save(),\n\t\tonBlur: () => () => blur()"
-    ),
-    "{code}"
+    static_plus_dynamic.contains(r#"const _k0 = ["data-x"]"#),
+    "{static_plus_dynamic}"
   );
-  assert!(!code.contains("$: "), "{code}");
-}
+  assert!(
+    static_plus_dynamic.contains("{ _d: _k0 }"),
+    "{static_plus_dynamic}"
+  );
 
-#[test]
-fn dynamic_component_listener_before_spread_preserves_merge_order() {
-  let code = transform(
-    r#"<Comp onClick={dynFn} {...obj} />"#,
-    Some(TransformOptions {
-      vapor: true,
-      ..Default::default()
-    }),
+  let static_plus_class_only = transform(
+    "<svg><g><div selectedIndex=\"1\" class={cls} /></g></svg>",
+    Some(opts()),
   )
   .code;
-  assert!(code.contains("$: ["), "{code}");
-  let listener = code.find("onClick: () => dynFn").expect("{code}");
-  let bind = code.find("() => obj").expect("{code}");
-  assert!(bind > listener, "{code}");
+  assert!(
+    static_plus_class_only.contains("{ _d: 0 }"),
+    "{static_plus_class_only}"
+  );
 }

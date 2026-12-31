@@ -591,6 +591,14 @@ const cases: Case[] = [
     updates: [(state) => (state.name.value = 'Bob')],
   },
   {
+    name: 'component with dynamic key prop',
+    source: wrap(
+      `<section><Box {...{ [state.name.value]: state.text.value }} /></section>`,
+      `const Box = defineVaporComponent((props) => <div class="box">{props.Ann ? 'a:' + props.Ann : ''}{props.Bob ? 'b:' + props.Bob : ''}</div>, { props: ['Ann', 'Bob'] })\n`,
+    ),
+    updates: [(state) => (state.text.value = 'next'), (state) => (state.name.value = 'Bob')],
+  },
+  {
     name: 'component in list',
     source: wrap(
       `<section><Box v-for={item in state.list.value} label={item} /></section>`,

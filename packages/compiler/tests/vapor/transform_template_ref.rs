@@ -74,7 +74,7 @@ fn function_ref() {
   			console.log(foo.value, _slotProps0.baz);
   		}));
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n1;
   })();
   "#);
@@ -112,7 +112,7 @@ fn function_ref_nested_pattern_in_assignment_target() {
   			console.log(foo.value, qux);
   		}));
   		return _n0;
-  	}, true);
+  	}, 1);
   	return _n1;
   })();
   "#);

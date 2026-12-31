@@ -7,7 +7,7 @@ use common::directive::Modifiers;
 use oxc_span::SPAN;
 
 use crate::generate::CodegenContext;
-use crate::generate::expression::gen_expression;
+use crate::generate::expression::{gen_expression, gen_var_name};
 use crate::ir::index::{SetDynamicEventsIRNode, SetEventIRNode};
 
 pub fn gen_set_event<'a>(
@@ -105,6 +105,23 @@ pub fn gen_set_event<'a>(
     ),
     ast,
   )
+}
+
+pub fn get_unique_handler_name(context: &CodegenContext, name: &str) -> String {
+  context.get_unique_local_name(&gen_var_name(name))
+}
+
+pub fn is_function_expression(expr: &Expression) -> bool {
+  matches!(
+    expr.without_parentheses().get_inner_expression(),
+    Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
+  )
+}
+
+// Handlers are self-contained function expressions in JSX: hoisting them
+// keeps a stable identity without changing when the handler reads its inputs.
+pub fn is_hoistable_handler(values: &[Expression]) -> bool {
+  values.len() == 1 && is_function_expression(&values[0])
 }
 
 pub fn gen_event_handler<'a>(

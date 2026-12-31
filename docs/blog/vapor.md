@@ -130,19 +130,25 @@ On elements, the compiler emits setters. A dynamic class becomes
 `_renderEffect(() => _setProp(_n0, 'id', id.value))`. Your component's
 effect runs the setter — it pushes the value into the DOM.
 
-Component props are the opposite: they become getters.
+Component props are the opposite: they become a props factory.
 
 ```js
-const _n0 = _createComponent(Comp, {
-  prop: () => ok.value,
-  static: 'x',
-})
+const _n0 = _createComponent(
+  Comp,
+  () => ({
+    prop: ok.value,
+    static: 'x',
+  }),
+  null,
+  1,
+)
 ```
 
-Dynamic prop values are passed as getter functions; static values pass through
-as-is. Evaluation is deferred into the child component: the child's own
-effects call the getters and track the dependencies themselves, so the child
-updates itself. The parent does not push updates — the child pulls.
+Props with dynamic values are wrapped in a factory that returns the props
+object; fully static props are passed as a plain object with no effect at all.
+Evaluation is deferred into the child component: the child's own props effect
+calls the factory and tracks the dependencies itself, so the child updates
+itself. The parent does not push updates — the child pulls.
 
 ## Why Call It Functional Programming
 

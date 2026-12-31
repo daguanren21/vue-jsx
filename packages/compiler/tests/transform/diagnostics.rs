@@ -86,7 +86,8 @@ fn hmr_and_ssr_helpers_do_not_redeclare_user_bindings() {
       true,
     ),
     (
-      "const ssrRegisterHelper = 0, _defineVaporSSRComponent = 1; export const App = defineVaporComponent(() => <div />)",
+      "const ssrRegisterHelper = 0, _ssrRegisterHelper = 1, _ssrRegisterHelper$1 = 2,
+       _defineVaporSSRComponent = 3; export const App = defineVaporComponent(() => <div />)",
       true,
       false,
     ),

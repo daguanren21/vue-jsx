@@ -6,7 +6,8 @@ use oxc_ast::ast::{
   VariableDeclarator,
 };
 use rustc_hash::FxHashMap as HashMap;
-use std::mem;
+use std::cell::RefCell;
+use std::rc::Rc;
 
 use common::{
   check::is_constant_node,
@@ -20,10 +21,13 @@ use oxc_span::{GetSpan, SPAN, Span};
 
 use crate::{
   generate::{
-    CodegenContext, block::gen_block_content, expression::gen_expression, operation::gen_operation,
+    CodegenContext,
+    block::{GenLifted, gen_block_content},
+    expression::gen_expression,
+    operation::gen_operation,
     text::gen_set_text,
   },
-  ir::index::{BlockIRNode, ForIRNode, IRDynamicInfo, IREffect, OperationNode},
+  ir::index::{BlockIRNode, EffectLift, ForIRNode, IRDynamicInfo, IREffect, OperationNode},
   transform::{is_v_model_listener, v_model_element},
 };
 
@@ -44,6 +48,7 @@ pub fn gen_for<'a>(
     mut render,
     once,
     component,
+    shared_scope,
     only_child,
     slot_root,
     wrapped_rows,
@@ -53,32 +58,7 @@ pub fn gen_for<'a>(
   let key_span = key.as_ref().map(|key| key.span()).unwrap_or(SPAN);
   let index_span = index.as_ref().map(|index| index.span()).unwrap_or(SPAN);
 
-  let notify_select = render.select;
   let source = gen_expression(source, context, None, false);
-  let source = if let Some(select) = notify_select {
-    let notify_call = Expression::new_call_expression(
-      SPAN,
-      Expression::new_identifier(
-        SPAN,
-        Str::from_str_in(context.options.helper("_queueSelectUpdate"), ast),
-        ast,
-      ),
-      None,
-      ArenaVec::from_value_in(
-        Expression::new_identifier(SPAN, Str::from_str_in(&format!("_n{select}"), ast), ast).into(),
-        ast,
-      ),
-      false,
-      ast,
-    );
-    Expression::new_sequence_expression(
-      SPAN,
-      ArenaVec::from_array_in([notify_call, source], ast),
-      ast,
-    )
-  } else {
-    source
-  };
   let source_expr = gen_getter(source, ast);
 
   let (depth, exit_scope) = context.enter_scope();
@@ -133,22 +113,21 @@ pub fn gen_for<'a>(
     args.push(index_var);
   }
 
-  let (effect_patterns, selector_patterns, key_only_binding_patterns) =
-    match_patterns(&mut render, &key_prop, &id_map, context);
+  let (selector_patterns, has_key_only) = match_patterns(&mut render, &key_prop, &id_map, context);
   // in the `:key` callback the aliases are parameters, so they shadow any outer
   // loop binding of the same name
   let self_id_map = id_map
     .keys()
     .map(|id| (*id, None))
     .collect::<HashMap<_, _>>();
-  let key_prop_for_effects = if !selector_patterns.is_empty() {
+  let selector_patterns_len = selector_patterns.len();
+  let key_prop_for_effects = if selector_patterns_len > 0 {
     key_prop.as_ref().map(|expr| expr.clone_in(ast.allocator()))
   } else {
     None
   };
   let mut selector_declarations = ArenaVec::new_in(ast);
 
-  let selector_patterns_len = selector_patterns.len();
   let mut on_reset_calls = ArenaVec::new_in(ast);
   for (i, selector) in selector_patterns.into_iter().enumerate() {
     let selector_name = Str::from_str_in(
@@ -250,36 +229,70 @@ pub fn gen_for<'a>(
         ArrowFunctionBody::FunctionBody(FunctionBody::boxed(
           SPAN,
           ArenaVec::new_in(ast),
-          if !effect_patterns.is_empty() || !key_only_binding_patterns.is_empty() {
-            gen_block_content(
-              Some(render),
-              context,
-              context_block,
-              Some(Box::new(move |statements, context_block| {
-                for (i, effect) in effect_patterns.into_iter().enumerate() {
-                  let mut body = ArenaVec::new_in(ast);
-                  for oper in effect.operations {
-                    let _context_block = context_block as *mut BlockIRNode;
-                    gen_operation(&mut body, oper, context, unsafe { &mut *_context_block });
-                  }
-                  if let Some(select) = notify_select {
-                    body.push(Statement::new_expression_statement(
+          if selector_patterns_len > 0 || has_key_only {
+            let gen_lifted: GenLifted<'a> = Rc::new(RefCell::new(Box::new(
+              move |effect: IREffect<'a>, context_block: &'a mut BlockIRNode<'a>| {
+                let mut frag = ArenaVec::new_in(ast);
+                let IREffect {
+                  operations, lift, ..
+                } = effect;
+                match lift {
+                  EffectLift::Selector(i) => {
+                    let mut body = ArenaVec::new_in(ast);
+                    for oper in operations {
+                      let _context_block = context_block as *mut BlockIRNode;
+                      gen_operation(&mut body, oper, context, unsafe { &mut *_context_block });
+                    }
+                    frag.push(Statement::new_expression_statement(
                       SPAN,
                       Expression::new_call_expression(
                         SPAN,
                         Expression::new_identifier(
                           SPAN,
-                          Str::from_str_in(context.options.helper("_queueSelectUpdate"), ast),
+                          Str::from_str_in(
+                            &if selector_patterns_len > 1 {
+                              format!("_selector{id}_{i}")
+                            } else {
+                              format!("_selector{id}")
+                            },
+                            ast,
+                          ),
                           ast,
                         ),
                         None,
-                        ArenaVec::from_value_in(
-                          Expression::new_identifier(
-                            SPAN,
-                            Str::from_str_in(&format!("_n{select}"), ast),
-                            ast,
-                          )
-                          .into(),
+                        ArenaVec::from_array_in(
+                          [
+                            gen_expression(
+                              key_prop_for_effects
+                                .as_ref()
+                                .map(|i| i.clone_in(ast.allocator()))
+                                .unwrap(),
+                              context,
+                              None,
+                              false,
+                            )
+                            .into(),
+                            Argument::ArrowFunctionExpression(ArrowFunctionExpression::boxed(
+                              SPAN,
+                              false,
+                              None,
+                              FormalParameters::boxed(
+                                SPAN,
+                                FormalParameterKind::ArrowFormalParameters,
+                                ArenaVec::new_in(ast),
+                                None,
+                                ast,
+                              ),
+                              None,
+                              ArrowFunctionBody::FunctionBody(FunctionBody::boxed(
+                                SPAN,
+                                ArenaVec::new_in(ast),
+                                body,
+                                ast,
+                              )),
+                              ast,
+                            )),
+                          ],
                           ast,
                         ),
                         false,
@@ -288,80 +301,25 @@ pub fn gen_for<'a>(
                       ast,
                     ));
                   }
-                  statements.push(Statement::new_expression_statement(
-                    SPAN,
-                    Expression::new_call_expression(
-                      SPAN,
-                      Expression::new_identifier(
-                        SPAN,
-                        Str::from_str_in(
-                          &if selector_patterns_len > 1 {
-                            format!("_selector{id}_{i}")
-                          } else {
-                            format!("_selector{id}")
-                          },
-                          ast,
-                        ),
-                        ast,
-                      ),
-                      None,
-                      ArenaVec::from_array_in(
-                        [
-                          gen_expression(
-                            key_prop_for_effects
-                              .as_ref()
-                              .map(|i| i.clone_in(ast.allocator()))
-                              .unwrap(),
-                            context,
-                            None,
-                            false,
-                          )
-                          .into(),
-                          Argument::ArrowFunctionExpression(ArrowFunctionExpression::boxed(
-                            SPAN,
-                            false,
-                            None,
-                            FormalParameters::boxed(
-                              SPAN,
-                              FormalParameterKind::ArrowFormalParameters,
-                              ArenaVec::new_in(ast),
-                              None,
-                              ast,
-                            ),
-                            None,
-                            ArrowFunctionBody::FunctionBody(FunctionBody::boxed(
-                              SPAN,
-                              ArenaVec::new_in(ast),
-                              body,
-                              ast,
-                            )),
-                            ast,
-                          )),
-                        ],
-                        ast,
-                      ),
-                      false,
-                      ast,
-                    ),
-                    ast,
-                  ));
-                }
-
-                for effect in key_only_binding_patterns {
-                  for oper in effect.operations {
-                    let _context_block = context_block as *mut BlockIRNode;
-                    match oper {
-                      OperationNode::SetText(oper) => {
-                        statements.push(gen_set_text(oper, context, true))
-                      }
-                      oper => {
-                        gen_operation(statements, oper, context, unsafe { &mut *_context_block })
+                  EffectLift::KeyOnly => {
+                    for oper in operations {
+                      let _context_block = context_block as *mut BlockIRNode;
+                      match oper {
+                        OperationNode::SetText(oper) => {
+                          frag.push(gen_set_text(oper, context, true))
+                        }
+                        oper => {
+                          gen_operation(&mut frag, oper, context, unsafe { &mut *_context_block })
+                        }
                       }
                     }
                   }
+                  EffectLift::None => unreachable!(),
                 }
-              })),
-            )
+                frag
+              },
+            )));
+            gen_block_content(Some(render), context, context_block, Some(gen_lifted))
           } else {
             gen_block_content(Some(render), context, context_block, None)
           },
@@ -395,6 +353,9 @@ pub fn gen_for<'a>(
   }
   if wrapped_rows {
     flags |= VaporVForFlags::WrappedRows as i32;
+  }
+  if shared_scope {
+    flags |= VaporVForFlags::SharedScope as i32;
   }
 
   let gen_callback = if let Some(key_prop) = key_prop {
@@ -515,6 +476,8 @@ fn get_single_returned_child<'a>(block: &'a BlockIRNode) -> Option<&'a IRDynamic
     .find(|&child| child.id.is_some_and(|i| i == id))
 }
 
+// Lifted bindings run after a row's ordered effects, which would set the
+// option values after the select value that depends on them.
 fn is_select_value_effect(effect: &IREffect<'_>) -> bool {
   effect.once
     && effect.operations.iter().any(|oper| match oper {
@@ -532,25 +495,15 @@ fn match_patterns<'a>(
   key_prop: &Option<Expression<'a>>,
   id_map: &HashMap<&'a str, Expression<'a>>,
   context: &'a CodegenContext<'a>,
-) -> (Vec<IREffect<'a>>, Vec<Expression<'a>>, Vec<IREffect<'a>>) {
-  let mut effect_patterns = vec![];
+) -> (Vec<Expression<'a>>, bool) {
   let mut selector_patterns = vec![];
-  let mut key_only_binding_patterns = vec![];
+  let mut has_key_only = false;
 
   let Some(key_prop) = key_prop else {
-    return (
-      effect_patterns,
-      selector_patterns,
-      key_only_binding_patterns,
-    );
+    return (selector_patterns, has_key_only);
   };
-  // Lifting past a one-time select value can also reorder sibling bindings.
   if is_constant_node(key_prop) || render.effect.iter().any(is_select_value_effect) {
-    return (
-      effect_patterns,
-      selector_patterns,
-      key_only_binding_patterns,
-    );
+    return (selector_patterns, has_key_only);
   }
   let model_elements: Vec<i32> = render
     .operation
@@ -571,7 +524,6 @@ fn match_patterns<'a>(
   let key_content = key_prop.span().source_text(context.source_text);
   for (index, effect) in render.effect.iter_mut().enumerate() {
     if effect.once
-      || effect.no_lift
       || effect.operations.iter().any(|operation| {
         if is_v_model_listener(operation, &model_elements) {
           return true;
@@ -587,25 +539,23 @@ fn match_patterns<'a>(
     {
       continue;
     }
-    let effect_ptr = effect as *mut _;
+    let effect_ptr = effect as *mut IREffect<'a>;
     if let Some(selector) =
       match_selector_pattern(unsafe { &*effect_ptr }, key_content, id_map, context)
     {
-      effect_patterns.push(mem::take(effect));
+      let index = selector_patterns.len();
+      unsafe { &mut *effect_ptr }.lift = EffectLift::Selector(index);
       selector_patterns.push(selector);
-    } else if !effect.operations.is_empty()
+    } else if !unsafe { &*effect_ptr }.operations.is_empty()
       && let Some(ast) = get_expression(unsafe { &*effect_ptr })
       && key_content.eq(ast.span().source_text(context.source_text))
     {
-      key_only_binding_patterns.push(mem::take(effect));
+      unsafe { &mut *effect_ptr }.lift = EffectLift::KeyOnly;
+      has_key_only = true;
     }
   }
 
-  (
-    effect_patterns,
-    selector_patterns,
-    key_only_binding_patterns,
-  )
+  (selector_patterns, has_key_only)
 }
 
 fn match_selector_pattern<'a>(
@@ -659,9 +609,9 @@ fn match_selector_pattern<'a>(
     .visit(expression);
 
     if !has_extra_id {
-      let content = selector.span().source_text(context.source_text);
+      let content = selector.source_text(context.source_text);
       return Some(Expression::new_identifier(
-        SPAN,
+        selector,
         Str::from_str_in(content, context.ast),
         context.ast,
       ));

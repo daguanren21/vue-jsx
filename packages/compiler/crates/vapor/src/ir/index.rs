@@ -22,12 +22,9 @@ pub struct BlockIRNode<'a> {
   /// Whether the block's owner has only text/interpolation children (such a
   /// block cannot be a single root when hydrating).
   pub node_text_only: bool,
-  /// The select containing this option list, notified after the block's
-  /// effects run so the selection follows option updates.
-  pub select: Option<i32>,
   /// The operations / effects from these indexes on run after every render
-  /// effect: the block's v-model directives and the listeners and select
-  /// values that depend on them, see `TransformContext::finalize_block`.
+  /// effect: the block's v-model directives and the listeners that depend on
+  /// them, see `TransformContext::finalize_block`.
   pub deferred_operation_index: usize,
   pub deferred_effect_index: usize,
 }
@@ -43,7 +40,6 @@ impl<'a> BlockIRNode<'a> {
       props: None,
       root: false,
       node_text_only: false,
-      select: None,
       deferred_operation_index: 0,
       deferred_effect_index: 0,
     }
@@ -122,6 +118,7 @@ pub struct ForIRNode<'a> {
   pub once: bool,
   pub slot_root: bool,
   pub component: bool,
+  pub shared_scope: bool,
   pub only_child: bool,
   pub wrapped_rows: bool,
   pub parent: Option<i32>,
@@ -132,15 +129,6 @@ pub struct ForIRNode<'a> {
   pub effect_index: Option<u64>,
 }
 
-/// Who owns syncing a select's selection when its `value` prop updates.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SelectSync {
-  /// The select itself re-syncs on every value update.
-  Owner,
-  /// An option list notifies the select after its rows update.
-  Local,
-}
-
 #[derive(Debug)]
 pub struct SetPropIRNode<'a> {
   pub set_prop: bool,
@@ -149,15 +137,11 @@ pub struct SetPropIRNode<'a> {
   pub tag: &'a str,
   pub is_svg: bool,
   pub class_toggle: bool,
-  pub select_sync: Option<SelectSync>,
 }
 
 #[derive(Debug)]
 pub struct SyncSelectValueIRNode {
   pub element: i32,
-  /// Static prop keys merged with a spread, passed along for hydration
-  /// (inlined at codegen; upstream hoists them next to the templates).
-  pub names: Vec<String>,
 }
 
 #[derive(Debug)]
@@ -222,12 +206,11 @@ pub struct SetTemplateRefIRNode<'a> {
   pub element: i32,
   pub value: Expression<'a>,
   pub ref_for: bool,
-  pub effect: bool,
 }
 
 #[derive(Debug)]
 pub struct InsertNodeIRNode {
-  pub elements: Vec<i32>,
+  pub element: i32,
   pub parent: i32,
   pub anchor: Option<i32>,
 }
@@ -241,7 +224,6 @@ pub struct DirectiveIRNode<'a> {
   pub builtin: bool,
   pub asset: bool,
   pub model_type: Option<&'a str>,
-  pub local_select: bool,
   // The helper creates its own effects, so a v-once site runs it in the once
   // ambient instead of eliding a compiler effect.
   pub once: bool,
@@ -256,8 +238,10 @@ pub struct CreateComponentIRNode<'a> {
   pub props: Vec<IRProps<'a>>,
   pub slots: Vec<IRSlots<'a>>,
   pub asset: bool,
-  // `isSingleRoot` of the creation call: 1 = the single root of a component
-  // template, 2 = `VaporSingleRoot::SLOT`, the single root of a slot body
+  // root flags of the creation call: `VaporComponentFlags::SINGLE_ROOT` (1)
+  // for the single root of a component template,
+  // `VaporComponentFlags::SLOT_SINGLE_ROOT` (4) for the single root of a slot
+  // body
   pub root: i32,
   pub once: bool,
   // created by `createPlainElement` rather than `createComponent`
@@ -359,16 +343,11 @@ impl<'a> OperationNode<'a> {
 
 pub enum DynamicFlag {
   None = 0,
-  // This node is referenced and needs to be saved as a variable.
-  Referenced = 1 << 0,
   // This node is not generated from template, but is generated dynamically.
-  NonTemplate = 1 << 1,
-  // const REFERENCED_AND_NON_TEMPLATE = 3;
+  NonTemplate = 1 << 0,
   // This node needs to be inserted back into the template.
-  Insert = 1 << 2,
-  // REFERENCED_AND_INSERT = 5,
-  // NONE_TEMPLAET_AND_INSERT = 6,
-  // REFERENCED_AND_NON_TEMPLATE_AND_INSERT = 7,
+  Insert = 1 << 1,
+  // NON_TEMPLATE_AND_INSERT = 3,
 }
 
 /// How the parent reaches a child codegen holds on to. Decided once the
@@ -409,16 +388,11 @@ pub struct IRDynamicInfo<'a> {
   pub has_dynamic_child: bool,
   pub operation: Option<Box<OperationNode<'a>>>,
   pub access: Option<IRDynamicAccess>,
-  /// Direct `<option>` element without custom directives, so a select's option
-  /// list can notify it of selection changes.
-  pub is_option: bool,
-  /// Whether that option contains element children.
-  pub option_has_element_child: bool,
 }
 impl<'a> IRDynamicInfo<'a> {
   pub fn new() -> Self {
     IRDynamicInfo {
-      flags: DynamicFlag::Referenced as i32,
+      flags: DynamicFlag::None as i32,
       children: Vec::new(),
       template: None,
       is_text: false,
@@ -427,8 +401,6 @@ impl<'a> IRDynamicInfo<'a> {
       id: None,
       anchor: None,
       access: None,
-      is_option: false,
-      option_has_element_child: false,
     }
   }
 }
@@ -436,6 +408,19 @@ impl<'a> Default for IRDynamicInfo<'a> {
   fn default() -> Self {
     Self::new()
   }
+}
+
+/// How a `v-for` pattern-matching pass lifts an effect out of the row's
+/// regular effects: into a selector callback or a key-only binding.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum EffectLift {
+  #[default]
+  None,
+  /// Emitted as a `_selectorN(...)` callback; the value indexes the selector
+  /// declarations in source order.
+  Selector(usize),
+  /// Emitted as a one-time binding outside any render effect.
+  KeyOnly,
 }
 
 #[derive(Debug, Default)]
@@ -447,6 +432,7 @@ pub struct IREffect<'a> {
   /// No reactive dependencies: emitted as a plain operation at its sorted
   /// position instead of inside a render effect.
   pub once: bool,
-  /// Kept in order instead of being lifted into a v-for selector pattern.
-  pub no_lift: bool,
+  /// Set by `v-for` pattern matching so codegen emits this effect as a lifted
+  /// fragment at its position.
+  pub lift: EffectLift,
 }
